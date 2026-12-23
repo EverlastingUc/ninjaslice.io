@@ -12,6 +12,8 @@ import {
 } from "discord.js";
 import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
+import { createElementStore } from "./element-store.mjs";
+import { trials, trialActions, TRIAL_LEVEL } from "./elements.mjs";
 import { createQuestStore } from "./quest-store.mjs";
 import { createRankedStore } from "./ranked.mjs";
 import { rankName } from "./rank-rules.mjs";
@@ -29,6 +31,7 @@ if (!process.env.DISCORD_BOT_TOKEN)
   throw new Error("DISCORD_BOT_TOKEN is required.");
 const pool = createPool();
 const store = createStore(pool);
+const elementStore = createElementStore(pool);
 const questStore = createQuestStore(pool);
 const shopStore = createShopStore(pool);
 const rankedStore = createRankedStore(pool);
@@ -156,6 +159,48 @@ function battleMessage(b) {
         ];
   return { content, components, allowedMentions: noMentions };
 }
+function trialMessage(t) {
+  const s = t.state;
+  const trial = trials.find((entry) => entry.id === t.element);
+  return {
+    content:
+      trial.name +
+      " · " +
+      trial.enemy +
+      "\nHP: " +
+      s.hp +
+      " · Enemy HP: " +
+      s.enemyHp +
+      " · Energy: " +
+      s.energy +
+      " · Turn: " +
+      s.turns +
+      "\n" +
+      s.log +
+      (s.status === "won"
+        ? "\nElement permanently unlocked. Use /element equip."
+        : s.status === "failed"
+          ? "\nTrial failed. Start a new trial to retry."
+          : ""),
+    components:
+      s.status !== "active"
+        ? []
+        : [
+            row(
+              ...trialActions.map((action) =>
+                button(
+                  action[0].toUpperCase() + action.slice(1),
+                  "ns:e:" + t.id + ":" + s.turns + ":" + action,
+                  action === "skill"
+                    ? ButtonStyle.Primary
+                    : ButtonStyle.Secondary,
+                ),
+              ),
+            ),
+          ],
+    allowedMentions: noMentions,
+  };
+}
 function invitation(b) {
   return {
     content:
@@ -174,6 +219,14 @@ function invitation(b) {
   };
 }
 const publicErrors = new Set([
+  "Unknown element.",
+  "Element already unlocked.",
+  "Element trials require level 3.",
+  "Finish or abandon your active trial first.",
+  "This trial button is unavailable or stale.",
+  "Invalid trial action.",
+  "HP is already full.",
+  "Element is locked.",
   "Create a NinjaSlice profile with /start first.",
   "Choose another player.",
   "A player already has an active or pending battle.",
@@ -240,7 +293,54 @@ client.on(Events.InteractionCreate, async (i) => {
       const name = i.commandName,
         id = i.user.id;
       await i.deferReply(name === "battle" ? {} : privateReply);
-      if (name === "ranked") {
+      if (name === "element") {
+        const action = i.options.getSubcommand();
+        if (action === "trial") {
+          await i.editReply(
+            trialMessage(
+              await elementStore.start(
+                id,
+                i.options.getString("element", true),
+              ),
+            ),
+          );
+        } else if (action === "equip") {
+          const element = await elementStore.equip(
+            id,
+            i.options.getString("element", true),
+          );
+          await i.editReply("Equipped " + element + " for future battles.");
+        } else if (action === "abandon") {
+          await i.editReply(
+            (await elementStore.abandon(id))
+              ? "Trial abandoned."
+              : "No active trial.",
+          );
+        } else {
+          const s = await elementStore.status(id);
+          const content =
+            "Starting element: " +
+            s.starter +
+            "\nEquipped: " +
+            s.equipped +
+            "\nUnlocked: " +
+            [s.starter, ...s.unlocked].join(", ") +
+            "\nTrials require level " +
+            TRIAL_LEVEL +
+            ".\n" +
+            trials
+              .map((t) => t.name + " · " + t.id + " · " + t.objective)
+              .join("\n");
+          await i.editReply(
+            s.trial
+              ? {
+                  ...trialMessage(s.trial),
+                  content: content + "\n\n" + trialMessage(s.trial).content,
+                }
+              : content,
+          );
+        }
+      } else if (name === "ranked") {
         const action = i.options.getSubcommand();
         if (action === "join") {
           const result = await rankedStore.join(id);
@@ -505,6 +605,17 @@ client.on(Events.InteractionCreate, async (i) => {
           components: [],
         });
       }
+    } else if (parts[1] === "e" && i.isButton()) {
+      await i.editReply(
+        trialMessage(
+          await elementStore.act(
+            i.user.id,
+            parts[2],
+            Number(parts[3]),
+            parts[4],
+          ),
+        ),
+      );
     } else if (parts[1] === "d" && i.isButton()) {
       const b = await store.respond(parts[2], i.user.id, parts[3] === "yes");
       await i.editReply(

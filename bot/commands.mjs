@@ -1,8 +1,42 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
 import { rewardTypes } from "./game.mjs";
+import { trials } from "./elements.mjs";
 import { quests } from "./quests.mjs";
 import { shopItems, MAX_PURCHASE } from "./shop.mjs";
 export const commands = [
+  new SlashCommandBuilder()
+    .setName("element")
+    .setDescription("Manage permanent elements and trials")
+    .addSubcommand((s) =>
+      s.setName("status").setDescription("View elements and active trial"),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("trial")
+        .setDescription("Start an additional element trial")
+        .addStringOption((o) =>
+          o
+            .setName("element")
+            .setDescription("Element to unlock")
+            .setRequired(true)
+            .addChoices(...trials.map((t) => ({ name: t.id, value: t.id }))),
+        ),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("equip")
+        .setDescription("Equip an unlocked element")
+        .addStringOption((o) =>
+          o
+            .setName("element")
+            .setDescription("Element to equip")
+            .setRequired(true)
+            .addChoices(...trials.map((t) => ({ name: t.id, value: t.id }))),
+        ),
+    )
+    .addSubcommand((s) =>
+      s.setName("abandon").setDescription("Abandon your active trial"),
+    ),
   new SlashCommandBuilder()
     .setName("ranked")
     .setDescription("Manage global ranked matchmaking")

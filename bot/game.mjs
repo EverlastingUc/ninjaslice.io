@@ -63,7 +63,9 @@ export function resolveTurn(state, action, roll = () => randomInt(0, 11)) {
       next.guards[target] = false;
     }
     next.hp[target] = Math.max(0, next.hp[target] - damage);
-    next.log = "Attack dealt " + damage + " damage.";
+    const move =
+      action === "skill" ? (next.skills?.[actor] ?? "Skill") : "Attack";
+    next.log = move + " dealt " + damage + " damage.";
   } else if (action === "guard") {
     next.guards[actor] = true;
     next.log = "Guard reduces the next incoming hit.";

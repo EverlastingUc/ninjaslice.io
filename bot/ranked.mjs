@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { transaction, lockPlayers, grant } from "./db.mjs";
+import { equippedElements, skillName } from "./elements.mjs";
 import { newBattle } from "./game.mjs";
 import { advanceQuests } from "./quests.mjs";
 import {
@@ -123,6 +124,9 @@ export function createRankedStore(pool) {
             ) {
               const battleId = randomUUID(),
                 state = { ...newBattle("duel"), mode: "ranked" };
+              state.skills = (
+                await equippedElements(c, [candidate.discord_id, id])
+              ).map(skillName);
               await c.query(
                 "INSERT INTO ns_battles(id,p1,p2,status,state,expires_at) VALUES ($1,$2,$3,'active',$4,now()+interval '10 minutes')",
                 [battleId, candidate.discord_id, id, state],

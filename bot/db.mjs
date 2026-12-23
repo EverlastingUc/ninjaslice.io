@@ -2,6 +2,7 @@ import pg from "pg";
 import { randomUUID } from "node:crypto";
 import { newBattle, resolveTurn, rewardPeriod, validSetup } from "./game.mjs";
 import { advanceQuests } from "./quests.mjs";
+import { equippedElements, skillName } from "./elements.mjs";
 import { applyRankResult } from "./rank-rules.mjs";
 export function createPool() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
@@ -103,6 +104,8 @@ export function createStore(pool) {
               Math.floor(Math.random() * 4)
             ],
           );
+        const elements = await equippedElements(c, p2 ? [p1, p2] : [p1]);
+        state.skills = elements.map(skillName);
         await c.query(
           "INSERT INTO ns_battles(id,p1,p2,status,state,expires_at) VALUES ($1,$2,$3,$4,$5,now()+interval '10 minutes')",
           [id, p1, p2, p2 ? "pending" : "active", state],

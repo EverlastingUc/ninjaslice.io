@@ -7,6 +7,7 @@ import { createStore } from "../bot/db.mjs";
 import { createChatXpStore } from "../bot/chat-xp.mjs";
 import { createQuestStore } from "../bot/quest-store.mjs";
 import { createShopStore } from "../bot/shop.mjs";
+import { createElementStore } from "../bot/element-store.mjs";
 import { createRankedStore } from "../bot/ranked.mjs";
 
 test(
@@ -56,7 +57,55 @@ test(
           "utf8",
         ),
       );
+      await pool.query(
+        await readFile(
+          new URL("../bot/migrations/005_elements.sql", import.meta.url),
+          "utf8",
+        ),
+      );
       const store = createStore(pool);
+      const elements = createElementStore(pool);
+      await store.setup("777", "aquamarine", "Aiko", "Ren");
+      await assert.rejects(() => elements.start("777", "fire"), /level 3/);
+      await pool.query("UPDATE ns_players SET xp=200 WHERE discord_id=$1", [
+        "777",
+      ]);
+      const attempts = await Promise.allSettled([
+        elements.start("777", "fire"),
+        elements.start("777", "grass"),
+      ]);
+      assert.equal(attempts.filter((a) => a.status === "fulfilled").length, 1);
+      let trial = attempts.find((a) => a.status === "fulfilled").value;
+      await assert.rejects(() => elements.act("888", trial.id, 0, "skill"));
+      await assert.rejects(
+        () => elements.equip("777", trial.element),
+        /locked/,
+      );
+      trial = await elements.act("777", trial.id, 0, "attack");
+      await assert.rejects(
+        () => elements.act("777", trial.id, 0, "attack"),
+        /stale/,
+      );
+      if (trial.element === "grass")
+        trial = await elements.act(
+          "777",
+          trial.id,
+          trial.state.turns,
+          "recover",
+        );
+      while (trial.status === "active")
+        trial = await elements.act("777", trial.id, trial.state.turns, "skill");
+      assert.equal(trial.status, "won");
+      assert.ok(
+        (await elements.status("777")).unlocked.includes(trial.element),
+      );
+      await elements.equip("777", trial.element);
+      const equippedBattle = await store.begin("777");
+      assert.notEqual(equippedBattle.state.skills[0], "Still Tide");
+      await assert.rejects(
+        () => elements.start("777", trial.element),
+        /already unlocked/,
+      );
       const ranked = createRankedStore(pool);
       await store.setup("555", "aquamarine", "Aiko", "Ren");
       await store.setup("666", "flamecrest", "Mira", "Kai");

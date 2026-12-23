@@ -100,6 +100,15 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 
 ## Work log
 
+### Discord bot — Elemental trials
+
+- Added /element status, trial, equip and abandon with permanent unlocks and 15-minute trials.
+- Added Water, Fire, Electric and Grass objectives, level 3 eligibility, server-owned turn checks and migration 005. Starting villages remain permanent.
+- Equipped elements select the skill name for future battles. Skill damage and cost remain equal across elements.
+- npm run check passed with 28 tests and one skipped networked PostgreSQL test. Local PGlite trial, unlock, stale action and equipped battle flows passed.
+- Live Discord and networked PostgreSQL remain unverified. Run migrations, register commands and restart the bot after updating.
+- Next coding task: elemental combat effects and balance tests.
+
 ### Discord bot — Ranked matchmaking
 
 - Added /ranked join, status, cancel and /leaderboard.
