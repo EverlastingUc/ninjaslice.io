@@ -12,10 +12,11 @@ export default [
     rules: { "no-empty": ["error", { allowEmptyCatch: true }] },
   },
   {
-    files: ["scripts/**/*.mjs", "tests/**/*.mjs"],
+    files: ["scripts/**/*.mjs", "tests/**/*.mjs", "bot/**/*.mjs"],
     languageOptions: {
       globals: {
         process: "readonly",
+        structuredClone: "readonly",
         console: "readonly",
         URL: "readonly",
         Buffer: "readonly",
