@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { createStore } from "../bot/db.mjs";
+import { createChatXpStore } from "../bot/chat-xp.mjs";
 
 test(
   "PostgreSQL profiles, concurrent claims and battles",
@@ -25,6 +26,12 @@ test(
       await pool.query(
         await readFile(new URL("../bot/schema.sql", import.meta.url), "utf8"),
       );
+      await pool.query(
+        await readFile(
+          new URL("../bot/migrations/001_chat_xp.sql", import.meta.url),
+          "utf8",
+        ),
+      );
       const store = createStore(pool);
       await store.setup("111", "aquamarine", "Aiko", "Ren");
       await store.setup("222", "flamecrest", "Mira", "Kai");
@@ -32,6 +39,32 @@ test(
         await store.setup("111", "verdantia", "Sora", "Hayato"),
         null,
       );
+      const chat = createChatXpStore(pool);
+      assert.equal(await chat.award("333", "111", "100"), false);
+      await chat.configure("333", "999", true);
+      assert.equal(await chat.enabled("333"), true);
+      assert.equal(await chat.award("333", "missing", "101"), false);
+      const awards = await Promise.all(
+        Array.from({ length: 8 }, (_, i) =>
+          chat.award("333", "111", String(200 + i)),
+        ),
+      );
+      assert.equal(awards.filter(Boolean).length, 1);
+      await pool.query(
+        "UPDATE ns_chat_progress SET last_award_at=now()-interval '61 seconds', awards=20 WHERE guild_id=$1",
+        ["333"],
+      );
+      assert.equal(await chat.award("333", "111", "300"), false);
+      await pool.query(
+        "UPDATE ns_chat_progress SET awards=1 WHERE guild_id=$1",
+        ["333"],
+      );
+      const receipt = (
+        await pool.query("SELECT message_id FROM ns_chat_awards LIMIT 1")
+      ).rows[0].message_id;
+      assert.equal(await chat.award("333", "111", receipt), false);
+      await chat.configure("333", "999", false);
+      assert.equal(await chat.award("333", "111", "301"), false);
       const claims = await Promise.all(
         Array.from({ length: 8 }, () => store.claim("111", "daily")),
       );
