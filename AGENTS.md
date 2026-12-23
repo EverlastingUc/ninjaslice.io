@@ -100,13 +100,21 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 
 ## Work log
 
+### Discord bot — Opt-in chat XP
+
+- Added /chatxp with Manage Server permission checks and per-server opt-in settings.
+- Added GuildMessages handling without reading message content, a 60-second cooldown, 20 daily awards per server, deduplication and a ledger.
+- Added versioned SQL migration tracking and chat XP schema, tests and setup instructions.
+- npm run check passed locally with 15 passing tests and one skipped PostgreSQL integration test. A local PostgreSQL-compatible run verified cooldown, cap, deduplication and ledger behavior. Live Discord and networked database testing remain unverified.
+- Next coding task: persistent quests and inventory, then the shop. Live setup remains a separate task requiring credentials.
+
 ### Discord bot first — Initial implementation
 
 - Added bot/ with Discord commands, onboarding, PostgreSQL schema and storage, rewards and basic wild and duel battles.
 - Added registration, migration, setup documentation and tests. Website assets were left unchanged.
 - Ran npm run check locally. Twelve tests passed; the optional live PostgreSQL test requires PG_TEST_DATABASE_URL. PostgreSQL-compatible schema and flow were also exercised using a local PGlite instance. This does not verify networked PostgreSQL concurrency.
-- Discord login, command registration and a hosted database have not been verified. Chat XP, quests, shop and ranked matchmaking remain pending.
-- Next task: configure a test Discord application and PostgreSQL, run the integration test and verify commands in a test server.
+- Discord login, command registration and a hosted database have not been verified. Quests, shop and ranked matchmaking remain pending.
+- Live verification still requires a test Discord application and PostgreSQL.
 
 ### Phase 1 — Foundation
 
