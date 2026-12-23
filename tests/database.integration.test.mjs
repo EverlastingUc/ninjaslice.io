@@ -7,6 +7,7 @@ import { createStore } from "../bot/db.mjs";
 import { createChatXpStore } from "../bot/chat-xp.mjs";
 import { createQuestStore } from "../bot/quest-store.mjs";
 import { createShopStore } from "../bot/shop.mjs";
+import { createRankedStore } from "../bot/ranked.mjs";
 
 test(
   "PostgreSQL profiles, concurrent claims and battles",
@@ -49,7 +50,35 @@ test(
           "utf8",
         ),
       );
+      await pool.query(
+        await readFile(
+          new URL("../bot/migrations/004_ranked.sql", import.meta.url),
+          "utf8",
+        ),
+      );
       const store = createStore(pool);
+      const ranked = createRankedStore(pool);
+      await store.setup("555", "aquamarine", "Aiko", "Ren");
+      await store.setup("666", "flamecrest", "Mira", "Kai");
+      for (let match = 0; match < 2; match++) {
+        assert.equal((await ranked.join("555")).queued, true);
+        let b = (await ranked.join("666")).battle;
+        assert.ok(b);
+        await assert.rejects(() => store.act(b.id, "outsider", 0, "attack"));
+        while (b.status === "active")
+          b = await store.act(
+            b.id,
+            b.state.turn === 0 ? b.p1 : b.p2,
+            b.state.version,
+            "attack",
+          );
+      }
+      assert.equal((await ranked.status("555")).matches, 2);
+      assert.equal((await ranked.status("666")).matches, 2);
+      assert.equal((await ranked.join("555")).queued, true);
+      assert.equal((await ranked.join("666")).queued, true);
+      assert.equal(await ranked.cancel("555"), true);
+      assert.equal(await ranked.cancel("666"), true);
       const quests = createQuestStore(pool);
       await store.setup("111", "aquamarine", "Aiko", "Ren");
       await store.setup("222", "flamecrest", "Mira", "Kai");
