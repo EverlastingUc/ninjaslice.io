@@ -1,6 +1,28 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
 import { rewardTypes } from "./game.mjs";
+import { quests } from "./quests.mjs";
 export const commands = [
+  new SlashCommandBuilder()
+    .setName("quests")
+    .setDescription("View quest progress"),
+  new SlashCommandBuilder()
+    .setName("inventory")
+    .setDescription("View earned items"),
+  new SlashCommandBuilder()
+    .setName("quest")
+    .setDescription("Manage quests")
+    .addSubcommand((s) =>
+      s
+        .setName("claim")
+        .setDescription("Claim a completed quest")
+        .addStringOption((o) =>
+          o
+            .setName("id")
+            .setDescription("Quest to claim")
+            .setRequired(true)
+            .addChoices(...quests.map((q) => ({ name: q.name, value: q.id }))),
+        ),
+    ),
   new SlashCommandBuilder()
     .setName("chatxp")
     .setDescription("Manage opt-in chat XP for this server")
