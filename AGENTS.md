@@ -100,6 +100,16 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 
 ## Work log
 
+### Discord bot — Speed, evasion and turn ordering
+
+- Added version 2 battle ordering, Current Step, Flare Step, Flash Step and Briar Bind. Undertow and Thunder Pulse now slow on hit.
+- Each duel round gives both players one action. Ties alternate first priority. Speed and slow affect the next round. Evasion has a 25% one-hit chance.
+- Wild speed grants evasion and slow reduces the next retaliation by 25%. Marks now expire on the source's turns in version 2 so consecutive boundary turns preserve finishers.
+- npm run check passed with 50 tests and one skipped networked PostgreSQL test. Local PGlite verified persisted ordering and turn authorization.
+- The deterministic 4,800-match simulation produced 43–57% win rates under the fixed policy. Human balance and live Discord verification remain pending.
+- Older active battles retain their previous rules. Register commands and restart the bot after updating. No migration is required.
+- Next coding task: verify the deployed Discord bot and hosted PostgreSQL integration in a test server.
+
 ### Discord bot — Unique moves and cooldowns
 
 - Added 16 elemental moves, /moves, battle move buttons, energy checks, per-player cooldowns and mark-consuming finishers.

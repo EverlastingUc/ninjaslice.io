@@ -151,6 +151,14 @@ function battleMessage(b) {
           .map((m) => Object.keys(m).join(", ") || "none")
           .join(" / ")
       : "") +
+    (s.order
+      ? "\nRound " +
+        s.order.round +
+        " · Next round speed: " +
+        s.order.speed.join(" / ") +
+        " · Evasion: " +
+        s.order.evasion.map((v) => (v ? "ready" : "no")).join(" / ")
+      : "") +
     (b.status === "complete"
       ? "\nBattle complete."
       : s.kind === "duel"
@@ -158,7 +166,7 @@ function battleMessage(b) {
         : "");
   const actor = s.turn;
   const neutralActions =
-    s.moveVersion === 1
+    s.moveVersion >= 1
       ? ["attack", "guard", "focus"]
       : ["attack", "skill", "guard", "focus"];
   const components =
@@ -177,8 +185,8 @@ function battleMessage(b) {
             ),
           ),
         ];
-  if (b.status !== "complete" && s.moveVersion === 1) {
-    const choices = movesFor(s.elements?.[actor]);
+  if (b.status !== "complete" && s.moveVersion >= 1) {
+    const choices = movesFor(s.elements?.[actor], s.moveVersion);
     if (choices.length)
       components.push(
         row(

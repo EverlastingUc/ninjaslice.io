@@ -168,6 +168,15 @@ test(
         /Invalid elemental move/,
       );
       assert.equal(moved.state.moveState.turns[0], 1);
+      await store.setup("784", "flamecrest", "Aiko", "Ren");
+      await store.setup("785", "aquamarine", "Mira", "Kai");
+      let ordered = await store.begin("784", "785");
+      ordered = await store.respond(ordered.id, "785", true);
+      ordered = await store.act(ordered.id, "784", 0, "fire_flare_step");
+      ordered = await store.act(ordered.id, "785", 1, "focus");
+      assert.equal(ordered.state.order.round, 2);
+      assert.equal(ordered.state.turn, 0);
+      await assert.rejects(() => store.act(ordered.id, "785", 2, "attack"));
       const quests = createQuestStore(pool);
       await store.setup("111", "aquamarine", "Aiko", "Ren");
       await store.setup("222", "flamecrest", "Mira", "Kai");

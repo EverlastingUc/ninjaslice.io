@@ -1,3 +1,4 @@
+import { enableOrder } from "./turn-order.mjs";
 export const moves = Object.freeze([
   {
     id: "water_tidal_edge",
@@ -26,6 +27,7 @@ export const moves = Object.freeze([
     cost: 8,
     cooldown: 4,
     effect: "hit",
+    slows: true,
   },
   {
     id: "water_moon_torrent",
@@ -102,6 +104,7 @@ export const moves = Object.freeze([
     cost: 8,
     cooldown: 4,
     effect: "hit",
+    slows: true,
   },
   {
     id: "electric_storm_break",
@@ -152,9 +155,51 @@ export const moves = Object.freeze([
     effect: "finish",
     mark: "thorn",
   },
+  {
+    id: "water_current_step",
+    name: "Current Step",
+    element: "water",
+    damage: 0,
+    cost: 8,
+    cooldown: 3,
+    effect: "evade",
+    minVersion: 2,
+  },
+  {
+    id: "fire_flare_step",
+    name: "Flare Step",
+    element: "fire",
+    damage: 0,
+    cost: 8,
+    cooldown: 3,
+    effect: "speed",
+    minVersion: 2,
+  },
+  {
+    id: "electric_flash_step",
+    name: "Flash Step",
+    element: "electric",
+    damage: 0,
+    cost: 8,
+    cooldown: 3,
+    effect: "speed",
+    minVersion: 2,
+  },
+  {
+    id: "grass_briar_bind",
+    name: "Briar Bind",
+    element: "grass",
+    damage: 19,
+    cost: 8,
+    cooldown: 4,
+    effect: "slow",
+    minVersion: 2,
+  },
 ]);
-export function movesFor(element) {
-  return moves.filter((move) => move.element === element);
+export function movesFor(element, version = 2) {
+  return moves.filter(
+    (move) => move.element === element && (move.minVersion ?? 1) <= version,
+  );
 }
 export function moveById(id) {
   return moves.find((move) => move.id === id) ?? null;
@@ -166,14 +211,19 @@ export function moveCooldown(state, actor, id) {
     : 0;
 }
 export function enableMoves(state) {
-  state.moveVersion = 1;
+  state.moveVersion = 2;
   state.moveState = { turns: [0, 0], readyAt: [{}, {}], marks: [{}, {}] };
-  return state;
+  return enableOrder(state);
 }
 export function selectMove(state, actor, action) {
-  if (action === "skill") return movesFor(state.elements?.[actor])[0] ?? null;
+  if (action === "skill")
+    return movesFor(state.elements?.[actor], state.moveVersion)[0] ?? null;
   const move = moveById(action);
-  if (!move || move.element !== state.elements?.[actor])
+  if (
+    !move ||
+    move.element !== state.elements?.[actor] ||
+    (move.minVersion ?? 1) > state.moveVersion
+  )
     throw new Error("Invalid elemental move.");
   return move;
 }
@@ -198,9 +248,17 @@ export function describeMove(move) {
         ? "heal " + move.amount
         : move.effect === "finish"
           ? "consume " + move.mark + " for +5 damage when present"
-          : ["wet", "burn", "charged", "thorn"].includes(move.effect)
-            ? "apply " + move.effect
-            : "direct hit";
+          : move.effect === "evade"
+            ? "25% chance to evade the next hit"
+            : move.effect === "speed"
+              ? "priority next round, or evasion in wild battles"
+              : move.effect === "slow"
+                ? "slow next round, or reduce the next wild hit"
+                : move.slows
+                  ? "direct hit and slow"
+                  : ["wet", "burn", "charged", "thorn"].includes(move.effect)
+                    ? "apply " + move.effect
+                    : "direct hit";
   return (
     move.name +
     " · " +

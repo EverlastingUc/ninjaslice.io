@@ -13,12 +13,15 @@ import {
 const battle = (element, kind = "duel") =>
   enableMoves({ ...newBattle(kind), elements: [element, "water"] });
 const act = (s, action) => resolveTurn(s, action, () => 0);
-const passOpponent = (s) => act(s, "focus");
+const passOpponent = (s) => {
+  while (s.turn === 1) s = act(s, "focus");
+  return s;
+};
 
 test("move registry has unique IDs, valid costs and complete element sets", () => {
   assert.equal(new Set(moves.map((m) => m.id)).size, moves.length);
   for (const element of ["water", "fire", "electric", "grass"]) {
-    assert.equal(movesFor(element).length, 4);
+    assert.equal(movesFor(element).length, 5);
     for (const m of movesFor(element)) {
       assert.equal(moveById(m.id), m);
       assert.ok(m.cost > 0 && m.cooldown > 0 && m.damage >= 0);
@@ -81,9 +84,9 @@ test("utility moves clamp healing and shield without stacking", () => {
 
 test("marks expire and item turns advance cooldowns", () => {
   let s = act(battle("water", "wild"), "water_tidal_edge");
-  assert.equal(s.moveState.marks[1].wet, 1);
+  assert.equal(s.moveState.marks[1].wet, 2);
   s = resolveItem(s, "field_tonic", () => 0);
-  assert.equal(s.moveState.marks[1].wet, undefined);
+  assert.equal(s.moveState.marks[1].wet, 1);
   assert.equal(moveCooldown(s, 0, "water_tidal_edge"), 1);
 });
 

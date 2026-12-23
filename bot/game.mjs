@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { advanceOrder, changeSpeed, evadeHit } from "./turn-order.mjs";
 import {
   selectMove,
   validateMove,
@@ -72,7 +73,8 @@ function burnTick(s, actor) {
   s.hp[actor] = Math.max(0, s.hp[actor] - ELEMENT_RULES.burnDamage);
   return " Burn dealt " + ELEMENT_RULES.burnDamage + " damage.";
 }
-function receiveHit(s, target, damage) {
+function receiveHit(s, target, damage, evadeRoll) {
+  if (evadeHit(s, target, evadeRoll)) return -1;
   if (s.guards[target]) {
     damage = Math.ceil(damage * 0.4);
     s.guards[target] = false;
@@ -84,15 +86,28 @@ function receiveHit(s, target, damage) {
   s.hp[target] = Math.max(0, s.hp[target] - damage);
   return damage;
 }
-function wildRetaliation(s, roll) {
+function wildRetaliation(s, roll, evadeRoll) {
   if (s.hp[1] <= 0) return "";
-  tickMarks(s, 1);
+  if ((s.moveVersion ?? 0) < 2) tickMarks(s, 1);
   const burn = burnTick(s, 1);
   if (s.hp[1] <= 0) return " Enemy defeated by burn.";
-  const damage = receiveHit(s, 0, 8 + Math.floor(roll() / 2));
-  return burn + " Enemy dealt " + damage + " damage.";
+  let raw = 8 + Math.floor(roll() / 2);
+  if (s.order?.slowGuard[1]) {
+    raw = Math.ceil(raw * 0.75);
+    s.order.slowGuard[1] = false;
+  }
+  const damage = receiveHit(s, 0, raw, evadeRoll);
+  return (
+    burn +
+    (damage < 0 ? " Enemy hit evaded." : " Enemy dealt " + damage + " damage.")
+  );
 }
-export function resolveTurn(state, action, roll = () => randomInt(0, 11)) {
+export function resolveTurn(
+  state,
+  action,
+  roll = () => randomInt(0, 11),
+  evadeRoll = () => randomInt(0, 100),
+) {
   if (
     typeof action !== "string" ||
     ![0, 1].includes(state.turn) ||
@@ -105,15 +120,15 @@ export function resolveTurn(state, action, roll = () => randomInt(0, 11)) {
     target = 1 - actor;
   const neutral = ["attack", "guard", "focus"].includes(action);
   const move =
-    next.moveVersion === 1 && !neutral ? selectMove(next, actor, action) : null;
-  if (next.moveVersion === 1) {
+    next.moveVersion >= 1 && !neutral ? selectMove(next, actor, action) : null;
+  if (next.moveVersion >= 1) {
     if (!neutral) validateMove(next, actor, move);
   } else if (!["attack", "skill", "guard", "focus"].includes(action)) {
     throw new Error("Invalid action");
   } else if (action === "skill" && next.energy[actor] < 10) {
     throw new Error("Not enough energy. Use Focus.");
   }
-  tickMarks(next, actor);
+  tickMarks(next, next.moveVersion >= 2 ? target : actor);
   const burn = burnTick(next, actor);
   if (next.hp[actor] <= 0) {
     next.log = "Burn defeated the player.";
@@ -124,18 +139,45 @@ export function resolveTurn(state, action, roll = () => randomInt(0, 11)) {
     next.energy[actor] -= move.cost;
     const marks = next.moveState.marks[target];
     let damage = move.damage;
-    if (
+    const consumesMark =
       move.effect === "finish" &&
-      (move.mark === "burn" ? next.effects.burn[target] : marks[move.mark])
-    ) {
-      damage += 5;
-      if (move.mark === "burn") next.effects.burn[target] = 0;
-      else delete marks[move.mark];
-    }
+      (move.mark === "burn" && next.moveVersion < 2
+        ? next.effects.burn[target]
+        : marks[move.mark]);
+    if (consumesMark) damage += 5;
+    let landed = true;
     if (damage > 0) {
-      damage = receiveHit(next, target, damage + roll());
-      next.log = move.name + " dealt " + damage + " damage.";
+      damage = receiveHit(next, target, damage + roll(), evadeRoll);
+      landed = damage >= 0;
+      if (landed && consumesMark) {
+        if (move.mark === "burn") next.effects.burn[target] = 0;
+        delete marks[move.mark];
+      }
+      next.log = landed
+        ? move.name + " dealt " + damage + " damage."
+        : move.name + " was evaded.";
     } else next.log = move.name + " used.";
+    if (next.moveVersion >= 2 && move.effect === "evade") {
+      next.order.evasion[actor] = true;
+      next.log += " Evasion ready.";
+    } else if (next.moveVersion >= 2 && move.effect === "speed") {
+      changeSpeed(next, actor, 1);
+      next.log +=
+        next.kind === "wild"
+          ? " Evasion ready."
+          : " Speed increased for next round.";
+    } else if (
+      next.moveVersion >= 2 &&
+      landed &&
+      next.hp[target] > 0 &&
+      (move.effect === "slow" || move.slows)
+    ) {
+      changeSpeed(next, target, -1);
+      next.log +=
+        next.kind === "wild"
+          ? " Next enemy hit weakened."
+          : " Speed reduced for next round.";
+    }
     if (move.effect === "shield") {
       next.effects.shield[actor] = Math.max(
         next.effects.shield[actor],
@@ -146,10 +188,12 @@ export function resolveTurn(state, action, roll = () => randomInt(0, 11)) {
       const healed = Math.min(move.amount, 100 - next.hp[actor]);
       next.hp[actor] += healed;
       next.log += " Restored " + healed + " HP.";
-    } else if (next.hp[target] > 0 && move.effect === "burn") {
+    } else if (landed && next.hp[target] > 0 && move.effect === "burn") {
       next.effects.burn[target] = ELEMENT_RULES.burnTurns;
+      if (next.moveVersion >= 2) marks.burn = 2;
       next.log += " Burn applied.";
     } else if (
+      landed &&
       next.hp[target] > 0 &&
       ["wet", "charged", "thorn"].includes(move.effect)
     ) {
@@ -163,11 +207,14 @@ export function resolveTurn(state, action, roll = () => randomInt(0, 11)) {
       damage += ELEMENT_RULES.charge;
       next.effects.charge[actor] = false;
     }
-    damage = receiveHit(next, target, damage);
+    damage = receiveHit(next, target, damage, evadeRoll);
     const move =
       action === "skill" ? (next.skills?.[actor] ?? "Skill") : "Attack";
-    next.log = move + " dealt " + damage + " damage.";
-    if (action === "skill") {
+    next.log =
+      damage < 0
+        ? move + " was evaded."
+        : move + " dealt " + damage + " damage.";
+    if (action === "skill" && damage >= 0) {
       const element = next.elements?.[actor];
       if (element === "water") {
         next.effects.shield[actor] = ELEMENT_RULES.shield;
@@ -192,15 +239,22 @@ export function resolveTurn(state, action, roll = () => randomInt(0, 11)) {
     next.log = "Focus restored energy.";
   }
   next.log = burn.trimStart() + (burn ? " " : "") + next.log;
-  if (next.moveVersion === 1) finishMoveTurn(next, actor, move);
-  if (next.kind === "wild") next.log += wildRetaliation(next, roll);
+  if (next.moveVersion >= 1) finishMoveTurn(next, actor, move);
+  if (next.kind === "wild") next.log += wildRetaliation(next, roll, evadeRoll);
   next.version++;
-  if (next.hp[target] > 0 && next.hp[actor] > 0 && next.kind === "duel")
-    next.turn = target;
+  if (next.hp[target] > 0 && next.hp[actor] > 0) {
+    if (next.moveVersion >= 2) advanceOrder(next, actor);
+    else if (next.kind === "duel") next.turn = target;
+  }
   return next;
 }
 
-export function resolveItem(state, itemId, roll = () => randomInt(0, 11)) {
+export function resolveItem(
+  state,
+  itemId,
+  roll = () => randomInt(0, 11),
+  evadeRoll = () => randomInt(0, 100),
+) {
   if (state.kind !== "wild" || state.turn !== 0 || state.hp.some((h) => h <= 0))
     throw new Error("Items can only be used in an active wild battle.");
   const next = structuredClone(state);
@@ -214,11 +268,13 @@ export function resolveItem(state, itemId, roll = () => randomInt(0, 11)) {
     next.log = "Used Focus Draught.";
   } else throw new Error("This item cannot be used.");
   prepareEffects(next);
-  tickMarks(next, 0);
+  tickMarks(next, next.moveVersion >= 2 ? 1 : 0);
   const burn = burnTick(next, 0);
   if (next.hp[0] <= 0) next.log = "Burn defeated the player.";
-  else next.log += burn + wildRetaliation(next, roll);
-  if (next.moveVersion === 1) finishMoveTurn(next, 0, null);
+  else next.log += burn + wildRetaliation(next, roll, evadeRoll);
+  if (next.moveVersion >= 1) finishMoveTurn(next, 0, null);
+  if (next.moveVersion >= 2 && next.hp.every((h) => h > 0))
+    advanceOrder(next, 0);
   next.version++;
   return next;
 }

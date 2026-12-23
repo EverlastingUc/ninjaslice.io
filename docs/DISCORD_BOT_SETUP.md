@@ -87,13 +87,19 @@ Run npm run db:migrate and npm run bot:register, then restart the bot after upda
 
 ## Elemental moves and cooldowns
 
-Use /moves to view the four moves for your equipped element. New wild, unranked and ranked battles show move buttons alongside Attack, Guard and Focus. Disabled buttons indicate insufficient energy or a cooldown. The server validates every action.
+Use /moves to view the five moves for your equipped element. New wild, unranked and ranked battles show move buttons alongside Attack, Guard and Focus. Disabled buttons indicate insufficient energy or a cooldown. The server validates every action.
 
 A cooldown of 2 blocks that move for the user's next two turns. Other moves remain available. Item use also advances the user's turn. Moves cost 8 energy, with finishers costing 15. Damage moves add a random 0–10 to their base damage. Finishers consume the matching mark for 5 bonus damage when present.
 
-Water applies Wet, Fire applies Burn, Electric applies Charged and Grass applies Thorn. Marks expire on the target's turns. Burn deals 3 HP at the start of a target turn for up to two turns. Shields do not stack, and healing is capped at 100 HP. Older active battles retain their previous skill rules.
+Water applies Wet, Fire applies a Burn mark, Electric applies Charged and Grass applies Thorn. In new battles marks remain available through the source's next turn and expire at the start of its second following turn. Burn damage ticks at the start of the target's next two turns for 3 HP each. A finisher can consume the remaining mark and any active burn. An evaded finisher leaves the mark intact until expiry.
 
-Speed and evasion moves from the naming proposals remain unimplemented. Their initiative and hit rules need a separate design pass.
+## Speed, evasion and turn order
+
+Each duel round gives each player one action. Tied priority alternates the first player each round. Flare Step and Flash Step increase next-round priority. Undertow, Thunder Pulse and Briar Bind lower the target's next-round priority on a hit. Priority changes are bounded to -1 through +1 and reset when the next round begins. A player may act on consecutive turns across a round boundary.
+
+Current Step grants a 25% chance to evade the next direct hit. A miss consumes the evasion charge and preserves the defender's shield and guard. In wild battles, speed moves grant the same evasion charge. A slow hit reduces the next enemy retaliation by 25%, rounded up. Wild opponents do not take separate initiative turns. Shields do not stack, and healing is capped at 100 HP.
+
+Battles started under earlier move versions retain their original rules. New battles use the updated turn order.
 
 Run node scripts/balance-elements.mjs for 400 simulated matches per distinct pairing with alternating initiative. The fixed policy uses marks, finishers, utility and Focus. Results cover this policy only. Ranked balance still needs playtesting.
 
