@@ -2,6 +2,7 @@ import pg from "pg";
 import { randomUUID } from "node:crypto";
 import { newBattle, resolveTurn, rewardPeriod, validSetup } from "./game.mjs";
 import { advanceQuests } from "./quests.mjs";
+import { applyRankResult } from "./rank-rules.mjs";
 export function createPool() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
   return new pg.Pool({
@@ -86,11 +87,15 @@ export function createStore(pool) {
       return transaction(pool, async (c) => {
         await lockPlayers(c, p2 ? [p1, p2] : [p1]);
         const busy = await c.query(
-          "SELECT id FROM ns_battles WHERE status IN ('pending','active') AND expires_at > now() AND (p1=ANY($1::text[]) OR p2=ANY($1::text[])) LIMIT 1",
+          "SELECT id FROM ns_battles WHERE status IN ('pending','active') AND (expires_at > now() OR state->>'mode'='ranked') AND (p1=ANY($1::text[]) OR p2=ANY($1::text[])) LIMIT 1",
           [p2 ? [p1, p2] : [p1]],
         );
         if (busy.rowCount)
           throw new Error("A player already has an active or pending battle.");
+        await c.query(
+          "DELETE FROM ns_rank_queue WHERE discord_id=ANY($1::text[])",
+          [p2 ? [p1, p2] : [p1]],
+        );
         const id = randomUUID(),
           state = newBattle(
             p2 ? "duel" : "wild",
@@ -138,7 +143,15 @@ export function createStore(pool) {
         const winner = state.hp[0] <= 0 ? b.p2 : state.hp[1] <= 0 ? b.p1 : null;
         const ended = state.hp.some((h) => h <= 0);
         if (ended && winner) {
-          await lockPlayers(c, [winner]);
+          await lockPlayers(
+            c,
+            b.state.mode === "ranked" ? [b.p1, b.p2] : [winner],
+          );
+          if (b.state.mode === "ranked") {
+            const result = await applyRankResult(c, b, winner);
+            state.log +=
+              " Ranked rating: +" + result.delta + " for the winner.";
+          }
           await grant(c, winner, 30, 10, "battle:" + id);
           await advanceQuests(
             c,
