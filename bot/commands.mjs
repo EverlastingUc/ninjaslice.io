@@ -4,6 +4,21 @@ import { quests } from "./quests.mjs";
 import { shopItems, MAX_PURCHASE } from "./shop.mjs";
 export const commands = [
   new SlashCommandBuilder()
+    .setName("ranked")
+    .setDescription("Manage global ranked matchmaking")
+    .addSubcommand((s) =>
+      s.setName("join").setDescription("Join the ranked queue"),
+    )
+    .addSubcommand((s) =>
+      s.setName("status").setDescription("View rating, queue or active match"),
+    )
+    .addSubcommand((s) =>
+      s.setName("cancel").setDescription("Leave the ranked queue"),
+    ),
+  new SlashCommandBuilder()
+    .setName("leaderboard")
+    .setDescription("View the global ranked leaderboard"),
+  new SlashCommandBuilder()
     .setName("shop")
     .setDescription("View items for sale"),
   new SlashCommandBuilder()
