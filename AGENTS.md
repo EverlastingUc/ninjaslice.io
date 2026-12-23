@@ -100,20 +100,28 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 
 ## Work log
 
+### Discord bot — Quests and inventory
+
+- Added /quests, /quest claim and /inventory with persistent quest progress and collectible items.
+- Added five quests, UTC daily resets, battle and daily reward event hooks, atomic claims and inventory grants.
+- Added migration 002 and tests. npm run check passed with 18 tests and one skipped PostgreSQL integration test. Local PostgreSQL-compatible quest and inventory flows passed.
+- Live Discord and networked PostgreSQL remain unverified. Run migrations and register commands after updating.
+- Next coding task: persistent shop with atomic purchases and item usage.
+
 ### Discord bot — Opt-in chat XP
 
 - Added /chatxp with Manage Server permission checks and per-server opt-in settings.
 - Added GuildMessages handling without reading message content, a 60-second cooldown, 20 daily awards per server, deduplication and a ledger.
 - Added versioned SQL migration tracking and chat XP schema, tests and setup instructions.
 - npm run check passed locally with 15 passing tests and one skipped PostgreSQL integration test. A local PostgreSQL-compatible run verified cooldown, cap, deduplication and ledger behavior. Live Discord and networked database testing remain unverified.
-- Next coding task: persistent quests and inventory, then the shop. Live setup remains a separate task requiring credentials.
+- The quest and inventory work is recorded above. Live setup remains a separate task requiring credentials.
 
 ### Discord bot first — Initial implementation
 
 - Added bot/ with Discord commands, onboarding, PostgreSQL schema and storage, rewards and basic wild and duel battles.
 - Added registration, migration, setup documentation and tests. Website assets were left unchanged.
 - Ran npm run check locally. Twelve tests passed; the optional live PostgreSQL test requires PG_TEST_DATABASE_URL. PostgreSQL-compatible schema and flow were also exercised using a local PGlite instance. This does not verify networked PostgreSQL concurrency.
-- Discord login, command registration and a hosted database have not been verified. Quests, shop and ranked matchmaking remain pending.
+- Discord login, command registration and a hosted database have not been verified. Shop and ranked matchmaking remain pending.
 - Live verification still requires a test Discord application and PostgreSQL.
 
 ### Phase 1 — Foundation
