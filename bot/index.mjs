@@ -1,3 +1,4 @@
+import { setInterval, clearInterval } from "node:timers";
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -12,6 +13,8 @@ import {
 import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
 import { createQuestStore } from "./quest-store.mjs";
+import { createRankedStore } from "./ranked.mjs";
+import { rankName } from "./rank-rules.mjs";
 import { createShopStore, shopItems } from "./shop.mjs";
 import { items } from "./quests.mjs";
 import {
@@ -28,6 +31,7 @@ const pool = createPool();
 const store = createStore(pool);
 const questStore = createQuestStore(pool);
 const shopStore = createShopStore(pool);
+const rankedStore = createRankedStore(pool);
 const chatXp = createChatXpStore(pool);
 const throttleChat = createChatThrottle();
 const client = new Client({
@@ -112,7 +116,11 @@ function battleMessage(b) {
   const title =
     s.kind === "wild"
       ? "Wild Battle · " + s.enemy
-      : "Ninja Duel · <@" + b.p1 + "> vs <@" + b.p2 + ">";
+      : (s.mode === "ranked" ? "Ranked Duel · <@" : "Ninja Duel · <@") +
+        b.p1 +
+        "> vs <@" +
+        b.p2 +
+        ">";
   const content =
     title +
     "\nHP: " +
@@ -210,9 +218,19 @@ client.on(Events.MessageCreate, async (message) => {
     );
   }
 });
-client.once(Events.ClientReady, (c) =>
-  console.log("NinjaSlice connected as " + c.user.tag),
-);
+let rankedTimer;
+client.once(Events.ClientReady, (c) => {
+  console.log("NinjaSlice connected as " + c.user.tag);
+  const sweep = () =>
+    rankedStore
+      .settleExpired()
+      .catch((e) =>
+        console.error("Ranked settlement failed:", e?.code ?? e?.name),
+      );
+  void sweep();
+  rankedTimer = setInterval(sweep, 30000);
+  rankedTimer.unref();
+});
 client.on(Events.InteractionCreate, async (i) => {
   if (!i.isChatInputCommand() && !i.isButton() && !i.isStringSelectMenu())
     return;
@@ -222,7 +240,65 @@ client.on(Events.InteractionCreate, async (i) => {
       const name = i.commandName,
         id = i.user.id;
       await i.deferReply(name === "battle" ? {} : privateReply);
-      if (name === "shop") {
+      if (name === "ranked") {
+        const action = i.options.getSubcommand();
+        if (action === "join") {
+          const result = await rankedStore.join(id);
+          await i.editReply(
+            result.battle
+              ? battleMessage(result.battle)
+              : "Queued for ranked play. Use /ranked status to check for a match.",
+          );
+        } else if (action === "cancel") {
+          await i.editReply(
+            (await rankedStore.cancel(id))
+              ? "Ranked queue cancelled."
+              : "You are not in the queue.",
+          );
+        } else {
+          const s = await rankedStore.status(id);
+          if (s.battle) await i.editReply(battleMessage(s.battle));
+          else
+            await i.editReply(
+              "Rank: " +
+                s.rank +
+                " · Rating: " +
+                s.rating +
+                " · W/L: " +
+                s.wins +
+                "/" +
+                s.losses +
+                (s.queue ? "\nQueued." : "\nNot queued.") +
+                (s.last
+                  ? "\nLast result: " +
+                    (s.last.winner === id
+                      ? "+" + s.last.winner_delta
+                      : "-" + s.last.loser_delta) +
+                    " rating."
+                  : ""),
+            );
+        }
+      } else if (name === "leaderboard") {
+        const rows = await rankedStore.leaderboard();
+        await i.editReply({
+          content: rows.length
+            ? rows
+                .map(
+                  (r, i) =>
+                    i +
+                    1 +
+                    ". <@" +
+                    r.discord_id +
+                    "> · " +
+                    r.rating +
+                    " · " +
+                    rankName(r.rating, r.matches),
+                )
+                .join("\n")
+            : "No ranked results yet.",
+          allowedMentions: noMentions,
+        });
+      } else if (name === "shop") {
         await i.editReply(
           shopItems
             .map(
@@ -457,6 +533,7 @@ client.on(Events.InteractionCreate, async (i) => {
   }
 });
 async function shutdown() {
+  clearInterval(rankedTimer);
   client.destroy();
   await pool.end();
 }
