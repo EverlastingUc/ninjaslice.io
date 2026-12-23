@@ -237,3 +237,10 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Added persistent practice, village progression, companion recruitment and wild bonuses, private account export/deletion, and migration 007.
 - Checks and remaining live verification are recorded in docs/BOT_PHASES.md.
 - Next: run PostgreSQL integration tests against a disposable database, register commands in a test guild, and verify hosting, backups and rollback.
+
+### Profile presentation and code formatting
+
+- Added a private Discord profile embed with avatar, level progress, village, rank, battle statistics, rating, coins and companions.
+- Formatted the browser prototype and included its JavaScript, HTML and CSS in formatting checks. Standardized selected interface and training messages.
+- npm run check passed locally with 62 passing tests and one skipped database integration test. Live Discord rendering remains unverified.
+- Next: verify the profile card in the test server after restarting the bot.

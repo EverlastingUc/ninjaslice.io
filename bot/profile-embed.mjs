@@ -1,0 +1,70 @@
+import { villages } from "./game.mjs";
+import { INITIAL_RATING, PLACEMENT_MATCHES, rankName } from "./rank-rules.mjs";
+
+const colors = {
+  Water: 0x269bea,
+  Fire: 0xf27732,
+  Electric: 0x9a67ef,
+  Grass: 0x40b878,
+};
+
+const number = new Intl.NumberFormat("en-US");
+
+export function buildProfileEmbed(player, stats, ranking, user) {
+  const village = villages.find((entry) => entry.id === player.village);
+  const element = village?.element ?? "Unknown";
+  const xp = BigInt(player.xp);
+  const level = xp / 100n + 1n;
+  const progress = Number(xp % 100n);
+  const filled = Math.floor(progress / 10);
+  const rating = ranking?.rating ?? INITIAL_RATING;
+  const matches = ranking?.matches ?? 0;
+  const rank = rankName(rating, matches);
+  const joined = Math.floor(new Date(player.created_at).getTime() / 1000);
+  return {
+    color: colors[element] ?? 0x368de5,
+    author: { name: "NINJASLICE · PLAYER CARD" },
+    title: user.name,
+    thumbnail: { url: user.avatar },
+    description:
+      "**LEVEL " +
+      number.format(level) +
+      "**\n" +
+      "▰".repeat(filled) +
+      "▱".repeat(10 - filled) +
+      "\n" +
+      "**" +
+      progress +
+      " / 100 XP** to next level",
+    fields: [
+      { name: "Village", value: village?.name ?? player.village, inline: true },
+      { name: "Element", value: element, inline: true },
+      { name: "Rank", value: rank, inline: true },
+      { name: "Wins", value: number.format(stats.wins), inline: true },
+      { name: "Losses", value: number.format(stats.losses), inline: true },
+      { name: "Win rate", value: stats.winRate + "%", inline: true },
+      { name: "Rating", value: number.format(rating) + " ELO", inline: true },
+      {
+        name: "Ranked matches",
+        value:
+          matches < PLACEMENT_MATCHES
+            ? matches + " / " + PLACEMENT_MATCHES + " placements"
+            : number.format(matches),
+        inline: true,
+      },
+      {
+        name: "Ninja Coins",
+        value: number.format(BigInt(player.coins)),
+        inline: true,
+      },
+      {
+        name: "Companions",
+        value: "Guide · " + player.guide + "\nFighter · " + player.fighter,
+      },
+      ...(Number.isFinite(joined)
+        ? [{ name: "Joined", value: "<t:" + joined + ":D>" }]
+        : []),
+    ],
+    footer: { text: "NinjaSlice · Shinobi record" },
+  };
+}

@@ -7,6 +7,16 @@ export function pageNumber(value = 1) {
 }
 export function createInsights(pool) {
   return {
+    async profileRank(id) {
+      return (
+        (
+          await pool.query(
+            "SELECT rating,matches FROM ns_rankings WHERE discord_id=$1",
+            [id],
+          )
+        ).rows[0] ?? null
+      );
+    },
     async stats(id) {
       const player = await pool.query(
         "SELECT wins FROM ns_players WHERE discord_id=$1",

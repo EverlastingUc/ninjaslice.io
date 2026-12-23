@@ -25,6 +25,10 @@ database. This development setup uses the embedded-postgres development
 dependency. Internet access is still required for Discord. If port 55439 is
 already in use, stop the other process before starting.
 
+## Player profile card
+
+The private `/profile` response displays the player avatar, level progress, village, element, rank, battle statistics, rating, coins, and companions. The card uses the existing player and ranking records.
+
 ## Discord bot first
 
 The independent Discord RPG bot supports onboarding, profiles, periodic rewards, wild battles, player duels and opt-in chat XP. See [Discord bot setup](docs/DISCORD_BOT_SETUP.md) for PostgreSQL, credentials and registration instructions.

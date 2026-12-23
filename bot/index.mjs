@@ -11,6 +11,7 @@ import {
   MessageFlags,
   PermissionFlagsBits,
 } from "discord.js";
+import { buildProfileEmbed } from "./profile-embed.mjs";
 import { createTelemetry } from "./telemetry.mjs";
 import { createInsights, pageNumber } from "./insights.mjs";
 import { createCommandGuard } from "./command-guard.mjs";
@@ -35,7 +36,7 @@ import {
   createChatThrottle,
   eligibleChatMessage,
 } from "./chat-xp.mjs";
-import { villages, guides, fighters, rewardTypes, level } from "./game.mjs";
+import { villages, guides, fighters, rewardTypes } from "./game.mjs";
 
 if (!process.env.DISCORD_BOT_TOKEN)
   throw new Error("DISCORD_BOT_TOKEN is required.");
@@ -237,7 +238,7 @@ function practiceMessage(p) {
       s.turn +
       "\nHP: " +
       s.hp +
-      " · Dummy: " +
+      " · Training target: " +
       s.dummy +
       " · Energy: " +
       s.energy +
@@ -859,24 +860,22 @@ client.on(Events.InteractionCreate, async (i) => {
         );
       } else if (name === "profile") {
         const p = await store.profile(id);
-        await i.editReply(
-          p
-            ? "NinjaSlice Profile\nVillage: " +
-                p.village +
-                "\nGuide: " +
-                p.guide +
-                " · Fighter: " +
-                p.fighter +
-                "\nLevel: " +
-                level(Number(p.xp)) +
-                " · XP: " +
-                p.xp +
-                " · Coins: " +
-                p.coins +
-                " · Wins: " +
-                p.wins
-            : "Use /start to create a profile.",
-        );
+        if (!p) await i.editReply("Use /start to create a profile.");
+        else {
+          const [stats, ranking] = await Promise.all([
+            insights.stats(id),
+            insights.profileRank(id),
+          ]);
+          await i.editReply({
+            embeds: [
+              buildProfileEmbed(p, stats, ranking, {
+                name: i.user.globalName ?? i.user.username,
+                avatar: i.user.displayAvatarURL({ size: 256 }),
+              }),
+            ],
+            allowedMentions: noMentions,
+          });
+        }
       } else if (rewardTypes.includes(name)) {
         const reward = await store.claim(id, name);
         await i.editReply(

@@ -31,7 +31,7 @@ export function practiceTurn(state, action) {
   else {
     const damage = action === "guard" ? 4 : 10;
     s.hp = Math.max(0, s.hp - damage);
-    s.log += " Dummy dealt " + damage + " damage.";
+    s.log += " The training target dealt " + damage + " damage.";
     if (!s.hp || s.turn >= 12) s.status = "failed";
   }
   return s;

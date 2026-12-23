@@ -48,7 +48,7 @@ function onboard(p) {
 }
 test("onboarding persists and reloads the player", () => {
   const p = createPrototype();
-  assert.match(p.elements.app.innerHTML, /Enter NinjaSlice/);
+  assert.match(p.elements.app.innerHTML, /NinjaSlice RPG/);
   onboard(p);
   assert.match(p.elements.app.innerHTML, /Welcome, Everlasting/);
   const reloaded = createPrototype(p.storage);
@@ -81,5 +81,5 @@ test("wild victory grants XP once", () => {
 });
 test("malformed storage does not prevent loading", () => {
   const p = createPrototype({ "ninjaslice.profile.v1": "{broken" });
-  assert.match(p.elements.app.innerHTML, /Enter NinjaSlice/);
+  assert.match(p.elements.app.innerHTML, /NinjaSlice RPG/);
 });
