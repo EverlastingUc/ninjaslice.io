@@ -11,8 +11,8 @@ This record covers the bot and its supporting services. Local verification and l
 | 5 | Economy | Daily, weekly and one-time quests, rewards and inventory implemented. Verify concurrent claims on PostgreSQL. |
 | 6 | Training and exploration | Persistent multi-turn practice and village encounter progress implemented. Three village wins unlock its veteran where available. |
 | 7 | Enemies and companions | Enemy registry and attack modifiers implemented. Recruit one companion after three wins for a wild-battle shield or energy bonus. |
-| 8 | Privacy and moderation | Private leaderboard preference, opt-in notifications, moderation audit, local rate limiting and private account export/deletion implemented. Shared rate limiting remains open. |
-| 9 | Operations | Health endpoints, structured command telemetry and staging smoke script available. Hosting configuration, alerting, backup and restore need live verification. |
+| 8 | Privacy and moderation | Private leaderboard preference, opt-in notifications, moderation audit, shared PostgreSQL command rate limiting and private account export/deletion implemented. Live Discord verification remains open. |
+| 9 | Operations | Health endpoints with migration checksum verification, structured command telemetry and staging smoke script available. Hosting configuration, alerting, backup and restore need live verification. |
 | 10 | Release | Local automated checks and deployment instructions available. Discord guild beta, hosted PostgreSQL integration, rollback drill and release sign-off remain open. |
 
 ## Staging verification
@@ -24,7 +24,7 @@ This record covers the bot and its supporting services. Local verification and l
 5. Test two accounts through queue, combat, timeout, privacy preferences and reward claims.
 6. Verify backup restoration in a separate database and rollback to the previous application revision before production release.
 
-Keep tokens and database URLs out of source control. The in-process command limiter resets on restart and does not coordinate across replicas.
+Keep tokens and database URLs out of source control. Slash-command limits use PostgreSQL and are shared across workers. Expired windows are removed in bounded batches. Database failures prevent command execution.
 
 ## Account controls and progression
 

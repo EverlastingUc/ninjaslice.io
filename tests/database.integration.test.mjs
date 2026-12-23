@@ -80,6 +80,12 @@ test(
           "utf8",
         ),
       );
+      await pool.query(
+        await readFile(
+          new URL("../bot/migrations/008_command_limits.sql", import.meta.url),
+          "utf8",
+        ),
+      );
       const store = createStore(pool);
       const elements = createElementStore(pool);
       await store.setup("777", "aquamarine", "Aiko", "Ren");

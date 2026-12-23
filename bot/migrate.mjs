@@ -1,6 +1,6 @@
-import { readFile, readdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { createPool } from "./db.mjs";
+import { loadMigrationManifest } from "./schema-status.mjs";
 const pool = createPool();
 try {
   const client = await pool.connect();
@@ -16,12 +16,7 @@ try {
     await client.query(
       "ALTER TABLE ns_schema_migrations ENABLE ROW LEVEL SECURITY",
     );
-    const dir = new URL("./migrations/", import.meta.url);
-    for (const name of (await readdir(dir))
-      .filter((n) => /^\d+_[a-z0-9_]+\.sql$/.test(n))
-      .sort()) {
-      const sql = await readFile(new URL(name, dir), "utf8");
-      const checksum = createHash("sha256").update(sql).digest("hex");
+    for (const { name, sql, checksum } of await loadMigrationManifest()) {
       const existing = await client.query(
         "SELECT checksum FROM ns_schema_migrations WHERE name=$1",
         [name],

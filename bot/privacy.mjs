@@ -1,5 +1,6 @@
 import { lockPlayers, transaction } from "./db.mjs";
 const ownedTables = [
+  "ns_command_limits",
   "ns_claims",
   "ns_ledger",
   "ns_quest_progress",

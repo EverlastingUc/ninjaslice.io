@@ -244,3 +244,10 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Formatted the browser prototype and included its JavaScript, HTML and CSS in formatting checks. Standardized selected interface and training messages.
 - npm run check passed locally with 62 passing tests and one skipped database integration test. Live Discord rendering remains unverified.
 - Next: verify the profile card in the test server after restarting the bot.
+
+### Shared command limits and schema readiness
+
+- Replaced process-local slash-command limits with atomic PostgreSQL windows and bounded expiration cleanup. Account export and deletion include the limit record.
+- Readiness checks the running version's migration checksums. Migration execution and readiness share the same manifest loader.
+- Verified npm run db:migrate and npm run check against a disposable local PostgreSQL instance. All 69 tests passed, including concurrent limits and migration ledger checks.
+- Live Discord and hosted staging remain unverified. Next: verify staging health, backup restoration and rollback.

@@ -20,6 +20,7 @@ import { createPracticeStore, practiceActions } from "./practice.mjs";
 import { createCompanionStore, companionEffects } from "./companions.mjs";
 import { createPrivacyStore } from "./privacy.mjs";
 import { createHealthServer } from "./health.mjs";
+import { loadMigrationManifest } from "./schema-status.mjs";
 import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
 import { movesFor, moveCooldown, describeMove } from "./moves.mjs";
@@ -46,7 +47,7 @@ const practiceStore = createPracticeStore(pool);
 const companionStore = createCompanionStore(pool);
 const privacyStore = createPrivacyStore(pool);
 const insights = createInsights(pool);
-const commandGuard = createCommandGuard();
+const commandGuard = createCommandGuard(pool);
 const telemetry = createTelemetry();
 const metricsTimer = setInterval(() => telemetry.flush(), 60000);
 metricsTimer.unref();
@@ -65,7 +66,8 @@ if (process.env.PORT) {
   const port = Number(process.env.PORT);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("PORT must be a valid TCP port.");
-  healthServer = createHealthServer(pool, () => health);
+  const manifest = await loadMigrationManifest();
+  healthServer = createHealthServer(pool, () => health, manifest);
   healthServer.listen(port, "0.0.0.0");
 }
 const privateReply = { flags: MessageFlags.Ephemeral };
@@ -386,6 +388,7 @@ client.on(Events.MessageCreate, async (message) => {
   }
 });
 let rankedTimer;
+let commandLimitTimer;
 client.on(Events.ShardDisconnect, () => {
   health.ready = false;
 });
@@ -407,6 +410,18 @@ client.once(Events.ClientReady, (c) => {
   void sweep();
   rankedTimer = setInterval(sweep, 30000);
   rankedTimer.unref();
+  const sweepCommandLimits = () =>
+    commandGuard
+      .sweep()
+      .catch((error) =>
+        console.error(
+          "Command limit cleanup failed:",
+          error?.code ?? error?.name,
+        ),
+      );
+  void sweepCommandLimits();
+  commandLimitTimer = setInterval(sweepCommandLimits, 60000);
+  commandLimitTimer.unref();
 });
 client.on(Events.InteractionCreate, async (i) => {
   const started = Date.now();
@@ -418,7 +433,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (i.isChatInputCommand()) {
       const name = i.commandName,
         id = i.user.id;
-      if (!commandGuard(id)) {
+      if (!(await commandGuard.allow(id))) {
         await i.reply({
           ...privateReply,
           content: "Too many commands. Try again in a minute.",
@@ -996,6 +1011,7 @@ async function shutdown() {
   health.ready = false;
   healthServer?.close();
   clearInterval(rankedTimer);
+  clearInterval(commandLimitTimer);
   clearInterval(metricsTimer);
   telemetry.flush();
   client.destroy();

@@ -1,21 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { pageNumber } from "../bot/insights.mjs";
-import { createCommandGuard } from "../bot/command-guard.mjs";
 import { enemyDamage, encounter } from "../bot/encounters.mjs";
 import { createTelemetry } from "../bot/telemetry.mjs";
 import { quests, questPeriod } from "../bot/quests.mjs";
 
-test("history pagination and command limits are bounded", () => {
+test("history pagination is bounded", () => {
   assert.equal(pageNumber(1), 1);
   for (const n of [0, -1, 1.2, 1001]) assert.throws(() => pageNumber(n));
-  let now = 0;
-  const guard = createCommandGuard(() => now);
-  for (let i = 0; i < 20; i++) assert.equal(guard("a"), true);
-  assert.equal(guard("a"), false);
-  assert.equal(guard("b"), true);
-  now = 60000;
-  assert.equal(guard("a"), true);
 });
 test("enemy patterns and weekly resets", () => {
   assert.equal(encounter("unknown"), null);

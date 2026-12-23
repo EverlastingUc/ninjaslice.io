@@ -15,13 +15,16 @@ test("readiness requires Discord and database availability", () => {
 test("health endpoints report failures without exposing errors", async () => {
   const state = { ready: false, stopping: false };
   let fail = false;
+  let checksum = "expected";
   const server = createHealthServer(
     {
       query: async () => {
         if (fail) throw Error("secret");
+        return { rows: [{ name: "001_test.sql", checksum }] };
       },
     },
     () => state,
+    [{ name: "001_test.sql", checksum: "expected" }],
   );
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -31,6 +34,9 @@ test("health endpoints report failures without exposing errors", async () => {
     assert.equal((await globalThis.fetch(base + "/ready")).status, 503);
     state.ready = true;
     assert.equal((await globalThis.fetch(base + "/ready")).status, 200);
+    checksum = "outdated";
+    assert.equal((await globalThis.fetch(base + "/ready")).status, 503);
+    checksum = "expected";
     fail = true;
     const res = await globalThis.fetch(base + "/ready");
     assert.equal(res.status, 503);
