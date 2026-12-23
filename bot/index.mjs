@@ -11,6 +11,7 @@ import {
 } from "discord.js";
 import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
+import { createQuestStore } from "./quest-store.mjs";
 import {
   CHAT_XP,
   createChatXpStore,
@@ -23,6 +24,7 @@ if (!process.env.DISCORD_BOT_TOKEN)
   throw new Error("DISCORD_BOT_TOKEN is required.");
 const pool = createPool();
 const store = createStore(pool);
+const questStore = createQuestStore(pool);
 const chatXp = createChatXpStore(pool);
 const throttleChat = createChatThrottle();
 const client = new Client({
@@ -170,6 +172,9 @@ const publicErrors = new Set([
   "Not enough energy. Use Focus.",
   "Invalid action.",
   "Invalid starter selection.",
+  "Unknown quest.",
+  "Quest is not complete.",
+  "Quest already claimed.",
 ]);
 function safeError(e) {
   if (publicErrors.has(e?.message)) return e.message;
@@ -206,7 +211,48 @@ client.on(Events.InteractionCreate, async (i) => {
       const name = i.commandName,
         id = i.user.id;
       await i.deferReply(name === "battle" ? {} : privateReply);
-      if (name === "chatxp") {
+      if (name === "quests") {
+        const list = await questStore.list(id);
+        await i.editReply(
+          list
+            .map(
+              (q) =>
+                q.name +
+                " · " +
+                q.progress +
+                "/" +
+                q.target +
+                (q.claimed
+                  ? " · Claimed"
+                  : q.progress >= q.target
+                    ? " · Ready to claim"
+                    : "") +
+                (q.daily ? " · Daily" : ""),
+            )
+            .join("\n") + "\nUse /quest claim to collect rewards.",
+        );
+      } else if (name === "inventory") {
+        const list = await questStore.inventory(id);
+        await i.editReply(
+          list.length
+            ? list.map((item) => item.name + " × " + item.quantity).join("\n")
+            : "Inventory is empty. Complete /quests to earn items.",
+        );
+      } else if (name === "quest") {
+        const reward = await questStore.claim(
+          id,
+          i.options.getString("id", true),
+        );
+        await i.editReply(
+          "Quest claimed. +" +
+            reward.xp +
+            " XP, +" +
+            reward.coins +
+            " coins, " +
+            reward.item +
+            ".",
+        );
+      } else if (name === "chatxp") {
         if (
           !i.inGuild() ||
           !i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)
