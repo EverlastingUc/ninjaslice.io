@@ -81,7 +81,7 @@ Baseline verified from the initial prototype and README at the time of writing
 
 Current task status
 
-- [ ] Phase 1 verified complete
+- [x] Phase 1 verified complete (local foundation checks; CI result tracked separately)
 - [ ] Phase 2 verified complete
 - [ ] Phase 3 verified complete
 - [ ] Phase 4 verified complete
@@ -100,11 +100,20 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 
 ## Work log
 
+### Phase 1 — Foundation
+
+- Added npm workspace foundation, TypeScript configuration, lint and formatting checks, build and local server scripts, tests and GitHub Actions.
+- Preserved root prototype assets. The typed progression module mirrors the existing level curve and awaits browser integration.
+- Ran npm ci --offline and npm run check locally with Node 24.24.0. Typecheck, lint, formatting, build and 7 tests passed.
+- npm reported the pinned ESLint 9 release as deprecated. Review supported lint tool versions when updating dependencies.
+- GitHub Actions is configured; its remote result must be checked separately.
+- Next task is Phase 2, website interface.
+
 ### Initial documentation
 
 - Added engineering worklist and naming registry under docs/.
 - No application behavior was changed by this documentation task.
-- Next task is to inspect and establish the foundation checks in Phase 1.
+- Foundation work is recorded in the Phase 1 entry.
 
 ### Entry format for subsequent tasks
 
