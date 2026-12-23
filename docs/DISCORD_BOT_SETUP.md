@@ -37,6 +37,10 @@ Registration targets DISCORD_GUILD_ID. For deliberate global registration, remov
 | /quests | View current quest progress and rewards status |
 | /quest claim id | Claim a completed quest for XP, coins and an item |
 | /inventory | View earned items and quantities |
+| /ranked join | Enter the global ranked queue |
+| /ranked status | View rating, queue or active duel |
+| /ranked cancel | Leave the queue |
+| /leaderboard | View the top ranked players |
 | /shop | View consumables and prices |
 | /buy item quantity | Purchase consumables using Ninja Coins |
 | /use item | Consume an item during an active wild battle |
@@ -65,7 +69,15 @@ Field Tonic costs 15 coins and restores up to 20 HP. Focus Draught costs 20 coin
 
 Run npm run db:migrate and npm run bot:register, then restart the bot after updating.
 
-Additional elements and ranked matchmaking remain planned.
+## Ranked play
+
+Joining the queue opts into a global ranked duel and the public rating leaderboard. The first queued player uses /ranked status to open the match. Refresh status to see the opponent's latest turn. Queue entries expire after ten minutes. The matching window starts at 200 rating points and widens by 50 per minute up to 500, using both players' windows.
+
+Players start at 1000 rating. The first five results are provisional. Elo uses K=32 with a 100-point floor. A winner can gain points when the loser is at the floor. A pair can complete two ranked matches in a rolling 24-hour period. A match expires ten minutes after creation. If at least one move occurred, the player whose turn it is forfeits. Matches with no moves expire without rating changes. The bot checks expired matches every 30 seconds while running.
+
+Run npm run db:migrate and npm run bot:register, then restart the bot after updating. Live Discord and networked PostgreSQL verification remain necessary.
+
+Additional elemental trials remain planned.
 
 ## Verify
 
