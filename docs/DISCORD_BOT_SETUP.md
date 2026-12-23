@@ -43,7 +43,13 @@ Registration targets DISCORD_GUILD_ID. For deliberate global registration, remov
 
 Use Attack, Skill, Guard and Focus buttons during battles. Duels require the target to accept. Invitations and battles expire after ten minutes. Stale actions and other users' actions are rejected. The initial bot uses basic combat rules and proposed reward values.
 
-Chat XP, additional elements, quests, shops and ranked matchmaking remain planned. The bot currently requests only the Guilds gateway intent. Enable additional intents only when implementing a feature that needs them.
+## Optional chat XP
+
+A member with Manage Server permission can run /chatxp action:Enable, Disable or Status. It is off by default in each server. Registered players earn 2 XP per eligible recent human message, at most once per 60 seconds and 20 times per UTC day per server. Bots, webhooks and system messages are excluded. The bot stores message IDs for deduplication and does not store or inspect message content for XP. Inform members before enabling it.
+
+The bot requests Guilds and GuildMessages gateway intents. Message Content intent is not required for this feature. After updating an existing installation, run npm run db:migrate, then npm run bot:register and restart the bot.
+
+Additional elements, quests, shops and ranked matchmaking remain planned.
 
 ## Verify
 
