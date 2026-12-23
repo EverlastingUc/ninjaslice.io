@@ -1,6 +1,7 @@
 import pg from "pg";
 import { randomUUID } from "node:crypto";
 import { newBattle, resolveTurn, rewardPeriod, validSetup } from "./game.mjs";
+import { advanceQuests } from "./quests.mjs";
 export function createPool() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
   return new pg.Pool({
@@ -23,7 +24,7 @@ export async function transaction(pool, fn) {
     c.release();
   }
 }
-async function lockPlayers(c, ids) {
+export async function lockPlayers(c, ids) {
   const unique = [...new Set(ids)].sort();
   const r = await c.query(
     "SELECT discord_id FROM ns_players WHERE discord_id = ANY($1::text[]) ORDER BY discord_id FOR UPDATE",
@@ -76,6 +77,7 @@ export function createStore(pool) {
         if (!r.rowCount) return null;
         const [xp, coins] = amounts[type];
         await grant(c, id, xp, coins, "reward:" + type + ":" + key);
+        if (type === "daily") await advanceQuests(c, id, "daily_claim", date);
         return { xp, coins };
       });
     },
@@ -138,6 +140,11 @@ export function createStore(pool) {
         if (ended && winner) {
           await lockPlayers(c, [winner]);
           await grant(c, winner, 30, 10, "battle:" + id);
+          await advanceQuests(
+            c,
+            winner,
+            b.state.kind === "wild" ? "wild_win" : "duel_win",
+          );
           await c.query(
             "UPDATE ns_players SET wins=wins+1 WHERE discord_id=$1",
             [winner],
