@@ -1,5 +1,18 @@
 # NinjaSlice.io
 
+## Discord bot first
+
+The independent Discord RPG bot supports onboarding, profiles, periodic rewards, wild battles and player duels. See [Discord bot setup](docs/DISCORD_BOT_SETUP.md) for PostgreSQL, credentials and registration instructions.
+
+~~~sh
+npm ci
+npm run db:migrate
+npm run bot:register
+npm run bot
+~~~
+
+Copy .env.example to .env and configure it before running these commands. Live Discord and hosted database verification require your credentials.
+
 A browser RPG prototype for NinjaSlice, a planned multiplayer gaming and Discord RPG platform.
 
 ## Development
@@ -42,4 +55,4 @@ The progression module currently mirrors the prototype level curve for future in
 
 ## Planned integrations
 
-Real authentication, server-side persistence, online duels, secure rewards, element unlocks and Discord commands remain planned. Local profiles are not authenticated accounts. Never commit credentials; .env.example lists future configuration names.
+Website authentication and integration with bot profiles, additional element unlocks, chat XP and ranked matchmaking remain planned. The Discord bot uses PostgreSQL for its own persistent profiles and battles. Local profiles are not authenticated accounts. Never commit credentials; .env.example lists future configuration names.
