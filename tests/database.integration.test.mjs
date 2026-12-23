@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { createStore } from "../bot/db.mjs";
 import { createChatXpStore } from "../bot/chat-xp.mjs";
+import { createQuestStore } from "../bot/quest-store.mjs";
 
 test(
   "PostgreSQL profiles, concurrent claims and battles",
@@ -32,13 +33,36 @@ test(
           "utf8",
         ),
       );
+      await pool.query(
+        await readFile(
+          new URL(
+            "../bot/migrations/002_quests_inventory.sql",
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      );
       const store = createStore(pool);
+      const quests = createQuestStore(pool);
       await store.setup("111", "aquamarine", "Aiko", "Ren");
       await store.setup("222", "flamecrest", "Mira", "Kai");
       assert.equal(
         await store.setup("111", "verdantia", "Sora", "Hayato"),
         null,
       );
+      const first = await quests.list("111");
+      assert.equal(first.find((q) => q.id === "first_steps").progress, 1);
+      await assert.rejects(() => quests.claim("111", "wild_apprentice"));
+      const rewards = await Promise.all(
+        Array.from({ length: 8 }, () =>
+          quests.claim("111", "first_steps").catch((e) => {
+            if (e.message === "Quest already claimed.") return null;
+            throw e;
+          }),
+        ),
+      );
+      assert.equal(rewards.filter(Boolean).length, 1);
+      assert.equal((await quests.inventory("111"))[0].quantity, 1);
       const chat = createChatXpStore(pool);
       assert.equal(await chat.award("333", "111", "100"), false);
       await chat.configure("333", "999", true);
@@ -81,6 +105,18 @@ test(
         );
       }
       assert.equal(battle.winner, "111");
+      assert.equal(
+        (await quests.list("111")).find((q) => q.id === "wild_apprentice")
+          .progress,
+        1,
+      );
+      await quests.claim("111", "wild_apprentice");
+      assert.equal((await quests.inventory("111")).length, 2);
+      assert.equal(
+        (await quests.list("111")).find((q) => q.id === "steady_progress")
+          .progress,
+        1,
+      );
       const duel = await store.begin("111", "222");
       await assert.rejects(() => store.respond(duel.id, "111", true));
       battle = await store.respond(duel.id, "222", true);
