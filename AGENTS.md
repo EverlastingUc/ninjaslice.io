@@ -50,24 +50,24 @@ Build NinjaSlice as a browser RPG and Discord game with shared, server-authorita
 
 ## Phase order
 
-Use the 14 focused phases from the latest roadmap below. The worklist contains an earlier seven-phase grouping; use it for detail and this sequence for tracking.
+The user prioritizes the Discord bot before website development. Use this order for current tracking. The older engineering worklist contains an earlier sequence.
 
 1. Project foundation
-2. Website interface
+2. Discord bot
 3. Game data and naming
 4. Player and village system
-5. Authentication
-6. Database
-7. Rewards and economy
-8. Discord bot
-9. Combat engine
-10. Multiplayer and ranking
+5. Combat engine
+6. Rewards and economy
+7. Database
+8. Authentication
+9. Multiplayer and ranking
+10. Website interface
 11. Security review
 12. Hosting and deployment
 13. Optimization and scaling
 14. Public release
 
-Dependencies can require a small part of a later phase early. For example, authentication needs database migrations and combat needs an action validation boundary. Record such work in the relevant phase. Hosting setup for local integration may precede production deployment. Security and tests apply throughout.
+Build dependencies when needed for the current phase. The initial bot uses PostgreSQL and basic combat before the full database and combat phases. Record partial work below. Apply validation, authorization and tests throughout.
 
 ## Phase tracking
 
@@ -82,13 +82,13 @@ Baseline verified from the initial prototype and README at the time of writing
 Current task status
 
 - [x] Phase 1 verified complete (local foundation checks; CI result tracked separately)
-- [ ] Phase 2 verified complete
+- [ ] Phase 2 Discord bot complete (initial implementation pushed; live verification pending)
 - [ ] Phase 3 verified complete
 - [ ] Phase 4 verified complete
 - [ ] Phase 5 verified complete
 - [ ] Phase 6 verified complete
 - [ ] Phase 7 verified complete
-- [ ] Phase 8 verified complete
+- [ ] Phase 8 authentication verified complete
 - [ ] Phase 9 verified complete
 - [ ] Phase 10 verified complete
 - [ ] Phase 11 verified complete
@@ -100,6 +100,14 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 
 ## Work log
 
+### Discord bot first — Initial implementation
+
+- Added bot/ with Discord commands, onboarding, PostgreSQL schema and storage, rewards and basic wild and duel battles.
+- Added registration, migration, setup documentation and tests. Website assets were left unchanged.
+- Ran npm run check locally. Twelve tests passed; the optional live PostgreSQL test requires PG_TEST_DATABASE_URL. PostgreSQL-compatible schema and flow were also exercised using a local PGlite instance. This does not verify networked PostgreSQL concurrency.
+- Discord login, command registration and a hosted database have not been verified. Chat XP, quests, shop and ranked matchmaking remain pending.
+- Next task: configure a test Discord application and PostgreSQL, run the integration test and verify commands in a test server.
+
 ### Phase 1 — Foundation
 
 - Added npm workspace foundation, TypeScript configuration, lint and formatting checks, build and local server scripts, tests and GitHub Actions.
@@ -107,7 +115,7 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 - Ran npm ci --offline and npm run check locally with Node 24.24.0. Typecheck, lint, formatting, build and 7 tests passed.
 - npm reported the pinned ESLint 9 release as deprecated. Review supported lint tool versions when updating dependencies.
 - GitHub Actions is configured; its remote result must be checked separately.
-- Next task is Phase 2, website interface.
+- Website interface work is deferred until the user prioritizes it.
 
 ### Initial documentation
 
