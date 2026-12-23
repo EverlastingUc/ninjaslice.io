@@ -2,38 +2,44 @@
 
 A browser RPG prototype for NinjaSlice, a planned multiplayer gaming and Discord RPG platform.
 
-## Run locally
+## Development
 
-Open `index.html` in a browser, or run a local server from the repository root:
+Use Node.js 22 or newer and npm.
 
-```sh
-python3 -m http.server 8000
-```
+~~~sh
+npm ci
+npm run dev
+~~~
 
-Visit http://localhost:8000.
+Open http://127.0.0.1:8000. Set PORT to change the local development port. The server serves only the prototype assets.
+
+## Checks and build
+
+~~~sh
+npm run check
+npm run build
+~~~
+
+The check command runs TypeScript checks, ESLint, Prettier verification, the build and Node tests. Build output is in dist/. The compiled TypeScript modules and declarations are under dist/modules/. The static browser prototype remains in the root and is copied to dist/ during build.
 
 ## Prototype features
 
-- Create a local player and select a permanent starting village element.
-- Choose a female guide and male fighter from three options each.
-- Enter a turn-based wild battle, earn XP and track wins and levels.
-- Claim daily, weekly, monthly and yearly XP rewards.
-- View the player profile and return to the dashboard.
+- Local player creation, village and companion selection.
+- Simulated wild battles, XP, levels and wins.
+- Local periodic XP rewards and player profile.
+- Browser storage for one local profile. Clearing site data removes progress.
 
-Village and character names and combat values are initial design choices. The browser stores one player in local storage. Clearing site data removes progress.
+## Structure
+
+- index.html, styles.css, app.js: existing static prototype.
+- src/: typed modules introduced incrementally.
+- scripts/: local server and build helpers.
+- tests/: Node test runner tests for typed rules and prototype behavior.
+- docs/: engineering worklist and proposed naming registry.
+- AGENTS.md: development workflow and phase status.
+
+The progression module currently mirrors the prototype level curve for future integration. The browser prototype still uses its existing JavaScript logic.
 
 ## Planned integrations
 
-Real accounts, server-side persistence, multiplayer duels, secure rewards, additional element unlocks and Discord commands require a backend and are not implemented in this prototype. The local profile is not an authenticated account.
-
-## Files
-
-- `index.html` provides the page shell.
-- `styles.css` provides responsive styling.
-- `app.js` contains the prototype state, views and game logic.
-
-## Check
-
-```sh
-node --check app.js
-```
+Real authentication, server-side persistence, online duels, secure rewards, element unlocks and Discord commands remain planned. Local profiles are not authenticated accounts. Never commit credentials; .env.example lists future configuration names.
