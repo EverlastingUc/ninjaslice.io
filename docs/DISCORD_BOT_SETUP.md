@@ -37,6 +37,9 @@ Registration targets DISCORD_GUILD_ID. For deliberate global registration, remov
 | /quests | View current quest progress and rewards status |
 | /quest claim id | Claim a completed quest for XP, coins and an item |
 | /inventory | View earned items and quantities |
+| /shop | View consumables and prices |
+| /buy item quantity | Purchase consumables using Ninja Coins |
+| /use item | Consume an item during an active wild battle |
 | /help | List commands |
 | /village | List the four starting villages |
 | /rewards | Explain reward periods |
@@ -56,7 +59,13 @@ The bot requests Guilds and GuildMessages gateway intents. Message Content inten
 
 First Steps rewards onboarding. Wild Apprentice and Friendly Rival track wins. Daily Hunter resets at UTC midnight and requires three wild wins. Steady Progress tracks a daily reward claim. Claim rewards with /quest claim id. Items are persistent collectibles for now. Quest progress starts from events recorded after this update, except First Steps, which is available to existing profiles.
 
-Run npm run db:migrate and npm run bot:register, then restart the bot after updating. Additional elements, shops and ranked matchmaking remain planned.
+Run npm run db:migrate and npm run bot:register, then restart the bot after updating. ## Shop and consumables
+
+Field Tonic costs 15 coins and restores up to 20 HP. Focus Draught costs 20 coins and restores up to 10 energy. A purchase accepts 1–20 units, with a stack limit of 999. Using an item costs a wild battle turn and the enemy retaliates. Items cannot be used in duels or when the relevant stat is full. Quest trophies remain collectibles. Purchases and consumption are recorded in the item event log.
+
+Run npm run db:migrate and npm run bot:register, then restart the bot after updating.
+
+Additional elements and ranked matchmaking remain planned.
 
 ## Verify
 
