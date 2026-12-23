@@ -34,6 +34,9 @@ Registration targets DISCORD_GUILD_ID. For deliberate global registration, remov
 |---|---|
 | /start | Choose a permanent village, guide and fighter |
 | /profile | View your saved profile |
+| /quests | View current quest progress and rewards status |
+| /quest claim id | Claim a completed quest for XP, coins and an item |
+| /inventory | View earned items and quantities |
 | /help | List commands |
 | /village | List the four starting villages |
 | /rewards | Explain reward periods |
@@ -49,7 +52,11 @@ A member with Manage Server permission can run /chatxp action:Enable, Disable or
 
 The bot requests Guilds and GuildMessages gateway intents. Message Content intent is not required for this feature. After updating an existing installation, run npm run db:migrate, then npm run bot:register and restart the bot.
 
-Additional elements, quests, shops and ranked matchmaking remain planned.
+## Quests and inventory
+
+First Steps rewards onboarding. Wild Apprentice and Friendly Rival track wins. Daily Hunter resets at UTC midnight and requires three wild wins. Steady Progress tracks a daily reward claim. Claim rewards with /quest claim id. Items are persistent collectibles for now. Quest progress starts from events recorded after this update, except First Steps, which is available to existing profiles.
+
+Run npm run db:migrate and npm run bot:register, then restart the bot after updating. Additional elements, shops and ranked matchmaking remain planned.
 
 ## Verify
 
