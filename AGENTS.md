@@ -1,0 +1,139 @@
+# NinjaSlice development instructions
+
+## Purpose
+
+Build NinjaSlice as a browser RPG and Discord game with shared, server-authoritative rules. Work incrementally. This file is the working guide for coding agents. Read it at the beginning of each task and update the progress section after verified changes.
+
+## Sources and evidence
+
+- Read README.md for the current setup.
+- Read docs/NinjaSlice_Engineering_Worklist.md for proposed architecture, commands, rewards and deployment.
+- Read docs/NinjaSlice_Naming_Registry.md for proposed names, IDs and mechanics.
+- Inspect actual files, tests and current branch before changing anything. Repository behavior and test results establish implementation status. Planning documents describe intended scope.
+- Treat names, balance numbers, hosting choices and command lists in the documents as proposals unless the user explicitly approves them or existing implementation establishes them.
+- If sources disagree, record the discrepancy with file paths and the decision needed. Never invent completed features, test results, external integrations, credentials or user decisions.
+- Do not treat a localStorage profile as an authenticated player. Never promote local balances to server balances without an explicitly designed migration.
+
+## Working procedure
+
+1. Read this file, relevant documents, current code and tests. Check git status and the current branch. Preserve unrelated changes.
+2. Pick one coherent task or the phase the user requests. Identify dependencies and existing behavior. Explain the intended scope briefly.
+3. Implement the smallest complete integration. Reuse existing modules where appropriate. Avoid placeholder handlers presented as working features.
+4. Add tests for normal, invalid and boundary cases. For persistence or rewards also test concurrent requests and retries.
+5. Run the relevant checks available in the repository. Record exact commands, results and any untested paths. If a check fails, diagnose and fix the change or report the specific blocker.
+6. Review the diff for accidental changes, secrets, broken imports and mismatched documentation.
+7. Update the progress section and relevant docs with actual results, remaining work and the next task. Keep historical entries concise.
+8. Commit only the intended changes when authorized. The user prefers direct work on main and no pull requests. Check the current remote state before pushing. Never force-push or overwrite unrelated work.
+
+## Architecture direction
+
+- Keep web, API and Discord adapters separate from shared game rules.
+- Proposed layout includes apps/web, apps/api, apps/bot, packages/domain, packages/db and packages/shared. Introduce each when needed and preserve the current static prototype until the replacement works.
+- Use TypeScript for new application modules, PostgreSQL for durable state and Supabase Auth with Discord OAuth as the proposed initial sign-in method.
+- Use discord.js Gateway for opt-in chat XP. Slash-only HTTP interactions are a separate possible deployment mode and require request signature verification.
+- Store secrets only in environment configuration. Commit variable names in .env.example and exclude real credentials.
+- Keep server-side authorization, validation and transaction guarantees in every feature from its first implementation.
+
+## Domain invariants
+
+- One verified Discord identity maps to one player. Verify sessions on the server and check resource ownership.
+- A player selects one permanent starting village and element once. Additional elements require separate unlocks. Enforce the choice transactionally.
+- Starting village proposals are Aquamarine (Water), Flamecrest (Fire), Voltaris (Electric) and Verdantia (Grass).
+- Starter guide proposals are Aiko, Mira and Sora. Fighter proposals are Ren, Kai and Hayato.
+- Stable IDs identify content. Display names may change without rewriting historical records.
+- The server owns XP, currency, inventory, battle state and reward eligibility. Record balance changes in a ledger.
+- Reward claims must be idempotent. Use unique period keys and atomic transactions. Specify UTC calendar boundaries when implementing the proposed reward rules.
+- Battle actions must verify player ownership, turn version and cooldowns. Persist outcomes and rewards exactly once.
+- Duels require both players' consent and expire when unanswered. Start with unranked play.
+- Chat XP is opt-in per server, excludes bots and spam, and has cooldowns and daily limits. Avoid storing message content for XP.
+- Admin actions require server-side permission checks and audit records.
+
+## Phase order
+
+Use the 14 focused phases from the latest roadmap below. The worklist contains an earlier seven-phase grouping; use it for detail and this sequence for tracking.
+
+1. Project foundation
+2. Website interface
+3. Game data and naming
+4. Player and village system
+5. Authentication
+6. Database
+7. Rewards and economy
+8. Discord bot
+9. Combat engine
+10. Multiplayer and ranking
+11. Security review
+12. Hosting and deployment
+13. Optimization and scaling
+14. Public release
+
+Dependencies can require a small part of a later phase early. For example, authentication needs database migrations and combat needs an action validation boundary. Record such work in the relevant phase. Hosting setup for local integration may precede production deployment. Security and tests apply throughout.
+
+## Phase tracking
+
+Baseline verified from the initial prototype and README at the time of writing
+
+- Static index.html, styles.css and app.js exist.
+- Local onboarding, village and companion selection, wild battle simulation, profile and local periodic rewards exist.
+- Local storage is a prototype only.
+- Server authentication, database, online duels and Discord integration were not established by the baseline.
+- No deployment has been verified.
+
+Current task status
+
+- [ ] Phase 1 verified complete
+- [ ] Phase 2 verified complete
+- [ ] Phase 3 verified complete
+- [ ] Phase 4 verified complete
+- [ ] Phase 5 verified complete
+- [ ] Phase 6 verified complete
+- [ ] Phase 7 verified complete
+- [ ] Phase 8 verified complete
+- [ ] Phase 9 verified complete
+- [ ] Phase 10 verified complete
+- [ ] Phase 11 verified complete
+- [ ] Phase 12 verified complete
+- [ ] Phase 13 verified complete
+- [ ] Phase 14 verified complete
+
+Mark a phase complete only after its acceptance criteria are satisfied. Add partial progress below as evidence becomes available.
+
+## Work log
+
+### Initial documentation
+
+- Added engineering worklist and naming registry under docs/.
+- No application behavior was changed by this documentation task.
+- Next task is to inspect and establish the foundation checks in Phase 1.
+
+### Entry format for subsequent tasks
+
+- Date and task
+- Files changed
+- Decisions and assumptions
+- Checks run and results
+- Remaining work or blockers
+- Next actionable task
+
+## Acceptance checks
+
+- Foundation: reproducible install, type check, tests and build documented and passing.
+- Web: responsive navigation, explicit mode selection, keyboard access, loading and error states.
+- Data: unique IDs and valid references for villages, companions, moves and items.
+- Identity and database: verified identity, isolated player records, migrations and ownership tests.
+- Rewards: repeated and simultaneous claims cannot duplicate grants.
+- Discord: test guild commands, private replies, permission checks and reconnect behavior.
+- Combat: deterministic test fixtures, valid turns, bounded HP and energy, no replayed rewards.
+- Multiplayer: consent, expiration, concurrent actions and rating updates tested.
+- Hosting: staging smoke test, secrets configured securely, rollback and restore verified.
+- Release: privacy and deletion flows, monitoring, backup restoration and beta feedback reviewed.
+
+## Task prompt template
+
+When resuming, use this instruction internally
+
+"Read AGENTS.md and the relevant files in docs/. Inspect the current branch, code and tests. Work on the requested task or the next unverified phase. Separate observed behavior from proposed design. Implement the complete vertical slice, test it, review the diff and update the work log with evidence. Report remaining blockers honestly."
+
+## Handoff
+
+State the actual files changed, checks run, results, commit SHA if committed and next task. Do not claim that a service is live without a successful deployment check. If credentials or hosting access are missing, finish independent local work and identify the exact remaining setup.
