@@ -1,5 +1,30 @@
 # NinjaSlice.io
 
+## Local Discord bot testing
+
+Use Node.js 22 or newer. The local command starts a PostgreSQL instance on
+127.0.0.1:55439, applies migrations, registers commands in your configured
+test guild, and connects the bot to Discord. No hosted database is needed.
+
+~~~powershell
+npm.cmd ci
+notepad .env
+~~~
+
+Set `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID` and
+`DISCORD_GUILD_ID` in .env. Keep the token private. The local command ignores
+`DATABASE_URL` and stores its database under the ignored `.ninja-local/`
+directory. Keep that directory to retain test progress.
+
+~~~powershell
+npm.cmd run bot:local
+~~~
+
+Leave the terminal open while testing. Press Ctrl+C to stop the bot and local
+database. This development setup uses the embedded-postgres development
+dependency. Internet access is still required for Discord. If port 55439 is
+already in use, stop the other process before starting.
+
 ## Discord bot first
 
 The independent Discord RPG bot supports onboarding, profiles, periodic rewards, wild battles, player duels and opt-in chat XP. See [Discord bot setup](docs/DISCORD_BOT_SETUP.md) for PostgreSQL, credentials and registration instructions.
