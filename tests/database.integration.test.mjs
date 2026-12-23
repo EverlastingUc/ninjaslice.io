@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { createStore } from "../bot/db.mjs";
+import { createPracticeStore } from "../bot/practice.mjs";
+import { createPrivacyStore } from "../bot/privacy.mjs";
 import { createChatXpStore } from "../bot/chat-xp.mjs";
 import { createQuestStore } from "../bot/quest-store.mjs";
 import { createShopStore } from "../bot/shop.mjs";
@@ -60,6 +62,15 @@ test(
       await pool.query(
         await readFile(
           new URL("../bot/migrations/006_preferences.sql", import.meta.url),
+          "utf8",
+        ),
+      );
+      await pool.query(
+        await readFile(
+          new URL(
+            "../bot/migrations/007_practice_companions.sql",
+            import.meta.url,
+          ),
           "utf8",
         ),
       );
@@ -314,6 +325,20 @@ test(
         );
       }
       await assert.rejects(() => store.act(battle.id, "111", 0, "attack"));
+      const practice = createPracticeStore(pool);
+      const session = await practice.start("111");
+      const next = await practice.act("111", session.id, 0, "attack");
+      assert.equal(next.state.turn, 1);
+      await assert.rejects(() => practice.act("111", session.id, 0, "attack"));
+      assert.equal((await practice.status("111")).state.turn, 1);
+      const privacy = createPrivacyStore(pool);
+      const data = await privacy.exportData("111");
+      assert.equal(data.profile.discord_id, "111");
+      assert.equal(data.ns_practice.length, 1);
+      await assert.rejects(() => privacy.deleteAccount("111", false));
+      await privacy.deleteAccount("111", true);
+      assert.equal(await store.profile("111"), null);
+      assert.ok(await store.profile("222"));
     } finally {
       if (pool) await pool.end();
       try {

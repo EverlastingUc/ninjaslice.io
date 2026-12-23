@@ -9,9 +9,9 @@ This record covers the bot and its supporting services. Local verification and l
 | 3 | Battle history | Private, paginated history implemented, including ranked winners. Verify against a populated database. |
 | 4 | Ranked notifications | Opt-in notifications and match-ready DM implemented. Delivery depends on Discord permissions and user DM settings. |
 | 5 | Economy | Daily, weekly and one-time quests, rewards and inventory implemented. Verify concurrent claims on PostgreSQL. |
-| 6 | Training and exploration | Single-turn training and selectable wild encounters implemented. Full multi-turn training and village progression remain open. |
-| 7 | Enemies and companions | Enemy registry and attack modifiers implemented. Companion biographies are available. Recruitable companions and persistent companion abilities remain open. |
-| 8 | Privacy and moderation | Private leaderboard preference, opt-in notifications, permission-gated moderation audit and command rate limiting implemented. Account export/deletion and shared rate limiting remain open. |
+| 6 | Training and exploration | Persistent multi-turn practice and village encounter progress implemented. Three village wins unlock its veteran where available. |
+| 7 | Enemies and companions | Enemy registry and attack modifiers implemented. Recruit one companion after three wins for a wild-battle shield or energy bonus. |
+| 8 | Privacy and moderation | Private leaderboard preference, opt-in notifications, moderation audit, local rate limiting and private account export/deletion implemented. Shared rate limiting remains open. |
 | 9 | Operations | Health endpoints, structured command telemetry and staging smoke script available. Hosting configuration, alerting, backup and restore need live verification. |
 | 10 | Release | Local automated checks and deployment instructions available. Discord guild beta, hosted PostgreSQL integration, rollback drill and release sign-off remain open. |
 
@@ -25,3 +25,13 @@ This record covers the bot and its supporting services. Local verification and l
 6. Verify backup restoration in a separate database and rollback to the previous application revision before production release.
 
 Keep tokens and database URLs out of source control. The in-process command limiter resets on restart and does not coordinate across replicas.
+
+## Account controls and progression
+
+- /training start resumes a practice session; /training status and /training abandon manage it. Sessions expire after 30 minutes.
+- /explore without an enemy shows village progress. Select an enemy to enter an encounter. Veteran encounters require three wins in that village.
+- /companions list shows effects. /companions equip recruits after three battle wins. Bonuses apply to wild encounters only.
+- /privacy export returns a private JSON attachment of account data. Exports above 8 MB require an operator-assisted export.
+- /privacy delete confirm:true permanently deletes the account and associated shared battle records, including opponents' access to those records. Opponent ratings and rewards remain unchanged. Active battles must be finished first. Server administrative audit records associated with the account are removed or anonymized as applicable.
+
+Run migrations before restarting the bot. Test deletion and restore procedures with disposable accounts in staging. Production deployment and Discord command registration require operator credentials.

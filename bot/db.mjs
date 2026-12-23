@@ -1,3 +1,4 @@
+import { applyCompanion } from "./companions.mjs";
 import { enemies, encounter } from "./encounters.mjs";
 import { enableMoves } from "./moves.mjs";
 import pg from "pg";
@@ -52,6 +53,12 @@ export async function settleBattle(c, b, state) {
   const winner = state.hp[0] <= 0 ? b.p2 : state.hp[1] <= 0 ? b.p1 : null;
   const ended = state.hp.some((h) => h <= 0);
   if (ended && winner) {
+    if (b.state.kind === "wild" && state.encounterVillage) {
+      await c.query(
+        "INSERT INTO ns_exploration(discord_id,village,wins) VALUES ($1,$2,1) ON CONFLICT(discord_id,village) DO UPDATE SET wins=ns_exploration.wins+1",
+        [winner, state.encounterVillage],
+      );
+    }
     await lockPlayers(c, b.state.mode === "ranked" ? [b.p1, b.p2] : [winner]);
     if (b.state.mode === "ranked") {
       const result = await applyRankResult(c, b, winner);
@@ -132,9 +139,34 @@ export function createStore(pool) {
         const id = randomUUID(),
           enemy =
             encounter(enemyId) ??
-            enemies[Math.floor(Math.random() * enemies.length)],
+            enemies.filter((e) => e.tier === "Scout")[
+              Math.floor(
+                Math.random() *
+                  enemies.filter((e) => e.tier === "Scout").length,
+              )
+            ],
           state = newBattle(p2 ? "duel" : "wild", enemy.name);
-        if (!p2) state.enemyPattern = enemy.pattern;
+        if (!p2) {
+          state.enemyPattern = enemy.pattern;
+          state.encounterVillage = enemy.village;
+          if (enemyId && enemy.tier === "Veteran") {
+            const progress = await c.query(
+              "SELECT wins FROM ns_exploration WHERE discord_id=$1 AND village=$2",
+              [p1, enemy.village],
+            );
+            if ((progress.rows[0]?.wins ?? 0) < 3)
+              throw new Error(
+                "Win three encounters in this village to unlock its veteran.",
+              );
+          }
+          const companion = (
+            await c.query(
+              "SELECT name FROM ns_companions WHERE discord_id=$1",
+              [p1],
+            )
+          ).rows[0]?.name;
+          applyCompanion(state, companion);
+        }
         const elements = await equippedElements(c, p2 ? [p1, p2] : [p1]);
         state.elements = elements;
         state.skills = elements.map(skillName);

@@ -1,5 +1,21 @@
 export const enemies = Object.freeze([
   {
+    id: "ember_moth",
+    name: "Ember Moth",
+    village: "flamecrest",
+    tier: "Scout",
+    pattern: "steady",
+    bio: "A small creature of the warm ash fields.",
+  },
+  {
+    id: "fern_sprite",
+    name: "Fern Sprite",
+    village: "verdantia",
+    tier: "Scout",
+    pattern: "steady",
+    bio: "A woodland spirit guarding young ferns.",
+  },
+  {
     id: "mist_wolf",
     name: "Mist Wolf",
     village: "aquamarine",

@@ -231,3 +231,9 @@ When resuming, use this instruction internally
 ## Handoff
 
 State the actual files changed, checks run, results, commit SHA if committed and next task. Do not claim that a service is live without a successful deployment check. If credentials or hosting access are missing, finish independent local work and identify the exact remaining setup.
+
+## Latest bot phase follow-up
+
+- Added persistent practice, village progression, companion recruitment and wild bonuses, private account export/deletion, and migration 007.
+- Checks and remaining live verification are recorded in docs/BOT_PHASES.md.
+- Next: run PostgreSQL integration tests against a disposable database, register commands in a test guild, and verify hosting, backups and rollback.

@@ -1,6 +1,7 @@
 import { setInterval, clearInterval } from "node:timers";
 import {
   ActionRowBuilder,
+  AttachmentBuilder,
   ButtonBuilder,
   ButtonStyle,
   Client,
@@ -13,8 +14,10 @@ import {
 import { createTelemetry } from "./telemetry.mjs";
 import { createInsights, pageNumber } from "./insights.mjs";
 import { createCommandGuard } from "./command-guard.mjs";
-import { companions } from "./encounters.mjs";
-import { newTrial, trialTurn } from "./elements.mjs";
+import { companions, enemies } from "./encounters.mjs";
+import { createPracticeStore, practiceActions } from "./practice.mjs";
+import { createCompanionStore, companionEffects } from "./companions.mjs";
+import { createPrivacyStore } from "./privacy.mjs";
 import { createHealthServer } from "./health.mjs";
 import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
@@ -38,6 +41,9 @@ if (!process.env.DISCORD_BOT_TOKEN)
   throw new Error("DISCORD_BOT_TOKEN is required.");
 const pool = createPool();
 const store = createStore(pool);
+const practiceStore = createPracticeStore(pool);
+const companionStore = createCompanionStore(pool);
+const privacyStore = createPrivacyStore(pool);
 const insights = createInsights(pool);
 const commandGuard = createCommandGuard();
 const telemetry = createTelemetry();
@@ -223,6 +229,39 @@ function battleMessage(b) {
   }
   return { content, components, allowedMentions: noMentions };
 }
+function practiceMessage(p) {
+  const s = p.state;
+  return {
+    content:
+      "Training · Turn " +
+      s.turn +
+      "\nHP: " +
+      s.hp +
+      " · Dummy: " +
+      s.dummy +
+      " · Energy: " +
+      s.energy +
+      "\n" +
+      s.log +
+      " · " +
+      s.status,
+    components:
+      s.status !== "active"
+        ? []
+        : [
+            row(
+              ...practiceActions.map((a) =>
+                button(
+                  a,
+                  "ns:t:" + p.id + ":" + s.turn + ":" + a,
+                  ButtonStyle.Secondary,
+                ),
+              ),
+            ),
+          ],
+    allowedMentions: noMentions,
+  };
+}
 function trialMessage(t) {
   const s = t.state;
   const trial = trials.find((entry) => entry.id === t.element);
@@ -283,6 +322,14 @@ function invitation(b) {
   };
 }
 const publicErrors = new Set([
+  "Invalid practice action.",
+  "This practice button is unavailable or stale.",
+  "Unknown companion.",
+  "Win three battles to recruit a companion.",
+  "Win three encounters in this village to unlock its veteran.",
+  "Confirm account deletion explicitly.",
+  "Finish your active battles before deleting your account.",
+  "Export too large.",
   "Invalid elemental move.",
   "This move is on cooldown.",
   "Unknown element.",
@@ -439,29 +486,100 @@ client.on(Events.InteractionCreate, async (i) => {
             prefs.private_profile,
         );
       } else if (name === "training") {
-        const state = trialTurn(
-          newTrial("water"),
-          i.options.getString("action", true),
-        );
-        await i.editReply(
-          "Training dummy · " +
-            state.log +
-            "\nPractice only. No rewards or rating changes.",
-        );
+        const action = i.options.getSubcommand();
+        if (action === "abandon")
+          await i.editReply(
+            (await practiceStore.abandon(id))
+              ? "Practice discarded."
+              : "No practice session.",
+          );
+        else {
+          const p =
+            action === "start"
+              ? await practiceStore.start(id)
+              : await practiceStore.status(id);
+          await i.editReply(p ? practiceMessage(p) : "Use /training start.");
+        }
       } else if (name === "explore") {
-        await i.editReply(
-          battleMessage(
-            await store.begin(id, null, i.options.getString("enemy", true)),
-          ),
-        );
+        const enemy = i.options.getString("enemy");
+        if (enemy)
+          await i.editReply(battleMessage(await store.begin(id, null, enemy)));
+        else {
+          const progress = await insights.exploration(id);
+          await i.editReply(
+            villages
+              .map((v) => {
+                const wins =
+                  progress.find((p) => p.village === v.id)?.wins ?? 0;
+                const encounters = enemies
+                  .filter((e) => e.village === v.id)
+                  .map(
+                    (e) =>
+                      e.name +
+                      (e.tier === "Veteran" && wins < 3 ? " (locked)" : ""),
+                  );
+                return (
+                  v.name + " · " + wins + " wins · " + encounters.join(", ")
+                );
+              })
+              .join("\n") + "\nChoose an enemy with /explore.",
+          );
+        }
       } else if (name === "companions") {
-        await i.editReply(
-          Object.values(companions)
-            .flatMap((group) =>
-              Object.entries(group).map(([n, b]) => n + " · " + b),
-            )
-            .join("\n"),
-        );
+        if (i.options.getSubcommand() === "equip") {
+          const name = await companionStore.equip(
+            id,
+            i.options.getString("name", true),
+          );
+          await i.editReply(name + " recruited for wild encounters.");
+        } else {
+          const status = await companionStore.status(id);
+          await i.editReply(
+            "Recruit after 3 wins. Equipped: " +
+              (status.name ?? "None") +
+              "\n" +
+              Object.values(companions)
+                .flatMap((group) =>
+                  Object.entries(group).map(
+                    ([n, b]) =>
+                      n +
+                      " · " +
+                      b +
+                      " · Shield " +
+                      companionEffects[n].shield +
+                      " / Bonus energy " +
+                      companionEffects[n].energy,
+                  ),
+                )
+                .join("\n"),
+          );
+        }
+      } else if (name === "privacy") {
+        if (i.options.getSubcommand() === "export") {
+          const data = JSON.stringify(
+            await privacyStore.exportData(id),
+            null,
+            2,
+          );
+          if (Buffer.byteLength(data) > 8000000)
+            throw new Error("Export too large.");
+          await i.editReply({
+            content: "Your account export.",
+            files: [
+              new AttachmentBuilder(Buffer.from(data), {
+                name: "ninjaslice-data.json",
+              }),
+            ],
+          });
+        } else {
+          await privacyStore.deleteAccount(
+            id,
+            i.options.getBoolean("confirm", true),
+          );
+          await i.editReply(
+            "Account and associated shared battle records deleted. Opponent ratings remain unchanged.",
+          );
+        }
       } else if (name === "moderation") {
         if (
           !i.inGuild() ||
@@ -821,6 +939,17 @@ client.on(Events.InteractionCreate, async (i) => {
           components: [],
         });
       }
+    } else if (parts[1] === "t" && i.isButton()) {
+      await i.editReply(
+        practiceMessage(
+          await practiceStore.act(
+            i.user.id,
+            parts[2],
+            Number(parts[3]),
+            parts[4],
+          ),
+        ),
+      );
     } else if (parts[1] === "e" && i.isButton()) {
       await i.editReply(
         trialMessage(

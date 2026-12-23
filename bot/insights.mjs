@@ -70,6 +70,17 @@ export function createInsights(pool) {
         ).rows[0];
       });
     },
+    async exploration(id) {
+      return transaction(pool, async (c) => {
+        await lockPlayers(c, [id]);
+        return (
+          await c.query(
+            "SELECT village,wins FROM ns_exploration WHERE discord_id=$1",
+            [id],
+          )
+        ).rows;
+      });
+    },
     async notifyEnabled(id) {
       return Boolean(
         (

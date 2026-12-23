@@ -42,18 +42,13 @@ export const commands = [
     .setDescription("View earned titles and milestones"),
   new SlashCommandBuilder()
     .setName("training")
-    .setDescription("Practice combat without rewards")
-    .addStringOption((o) =>
-      o
-        .setName("action")
-        .setDescription("Practice action")
-        .setRequired(true)
-        .addChoices(
-          ...["attack", "skill", "guard", "focus"].map((v) => ({
-            name: v,
-            value: v,
-          })),
-        ),
+    .setDescription("Manage persistent training")
+    .addSubcommand((s) =>
+      s.setName("start").setDescription("Start or resume practice"),
+    )
+    .addSubcommand((s) => s.setName("status").setDescription("View practice"))
+    .addSubcommand((s) =>
+      s.setName("abandon").setDescription("Discard practice"),
     ),
   new SlashCommandBuilder()
     .setName("explore")
@@ -61,13 +56,54 @@ export const commands = [
     .addStringOption((o) =>
       o
         .setName("enemy")
-        .setDescription("Encounter")
-        .setRequired(true)
+        .setDescription("Encounter, or leave empty for village progress")
+        .setRequired(false)
         .addChoices(...enemies.map((e) => ({ name: e.name, value: e.id }))),
     ),
   new SlashCommandBuilder()
     .setName("companions")
-    .setDescription("Read companion biographies"),
+    .setDescription("Manage companions")
+    .addSubcommand((s) =>
+      s.setName("list").setDescription("View companions and effects"),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("equip")
+        .setDescription("Recruit and equip a companion")
+        .addStringOption((o) =>
+          o
+            .setName("name")
+            .setDescription("Companion")
+            .setRequired(true)
+            .addChoices(
+              ...["Aiko", "Mira", "Sora", "Ren", "Kai", "Hayato"].map((n) => ({
+                name: n,
+                value: n,
+              })),
+            ),
+        ),
+    ),
+  new SlashCommandBuilder()
+    .setName("privacy")
+    .setDescription("Manage your account data")
+    .addSubcommand((s) =>
+      s
+        .setName("export")
+        .setDescription("Download your account data privately"),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("delete")
+        .setDescription("Permanently delete account and shared battle history")
+        .addBooleanOption((o) =>
+          o
+            .setName("confirm")
+            .setDescription(
+              "Confirm permanent deletion of account and shared battles",
+            )
+            .setRequired(true),
+        ),
+    ),
   new SlashCommandBuilder()
     .setName("moderation")
     .setDescription("View server moderation settings")
