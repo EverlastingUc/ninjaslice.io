@@ -1,7 +1,48 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
 import { rewardTypes } from "./game.mjs";
 import { quests } from "./quests.mjs";
+import { shopItems, MAX_PURCHASE } from "./shop.mjs";
 export const commands = [
+  new SlashCommandBuilder()
+    .setName("shop")
+    .setDescription("View items for sale"),
+  new SlashCommandBuilder()
+    .setName("buy")
+    .setDescription("Buy a shop item")
+    .addStringOption((o) =>
+      o
+        .setName("item")
+        .setDescription("Item to buy")
+        .setRequired(true)
+        .addChoices(
+          ...shopItems.map((i) => ({
+            name: i.id.replaceAll("_", " "),
+            value: i.id,
+          })),
+        ),
+    )
+    .addIntegerOption((o) =>
+      o
+        .setName("quantity")
+        .setDescription("Number to buy")
+        .setMinValue(1)
+        .setMaxValue(MAX_PURCHASE),
+    ),
+  new SlashCommandBuilder()
+    .setName("use")
+    .setDescription("Use a consumable in your wild battle")
+    .addStringOption((o) =>
+      o
+        .setName("item")
+        .setDescription("Item to use")
+        .setRequired(true)
+        .addChoices(
+          ...shopItems.map((i) => ({
+            name: i.id.replaceAll("_", " "),
+            value: i.id,
+          })),
+        ),
+    ),
   new SlashCommandBuilder()
     .setName("quests")
     .setDescription("View quest progress"),
