@@ -1,0 +1,56 @@
+# NinjaSlice Discord bot setup
+
+## Requirements
+
+- Node.js 22 or newer and npm
+- A Discord application and bot
+- PostgreSQL database with a role permitted to create the bot tables
+
+The bot runs independently of the website. It uses PostgreSQL as the authority for profiles, rewards and battles. The static browser prototype remains separate.
+
+## Configure
+
+1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). Add a bot and obtain its token. Keep the token private.
+2. Configure installation for your test server with the bot and applications.commands scopes. Grant only the channel permissions needed to send replies.
+3. Create a PostgreSQL database, or use a Supabase project. Obtain a server-side connection string from the provider. Use the provider's TLS instructions.
+4. Copy .env.example to .env locally. Fill in DATABASE_URL, DISCORD_BOT_TOKEN, DISCORD_APPLICATION_ID and DISCORD_GUILD_ID. Never commit .env. Rotate any token exposed in logs or chat.
+
+## Run
+
+~~~sh
+npm ci
+npm run db:migrate
+npm run bot:register
+npm run bot
+~~~
+
+The migration creates the initial schema and enables row-level security. Run it with the database owner or an appropriately authorized migration role. The bot connection needs access to these tables. For future schema changes, add versioned migrations and back up the database first.
+
+Registration targets DISCORD_GUILD_ID. For deliberate global registration, remove that variable and run npm run bot:register -- --global. Global propagation can take time.
+
+## Commands
+
+| Command | Behavior |
+|---|---|
+| /start | Choose a permanent village, guide and fighter |
+| /profile | View your saved profile |
+| /help | List commands |
+| /village | List the four starting villages |
+| /rewards | Explain reward periods |
+| /daily, /weekly, /monthly, /yearly | Claim a reward once per UTC period |
+| /wild | Start a private wild battle |
+| /battle user | Invite another registered player to a public duel |
+
+Use Attack, Skill, Guard and Focus buttons during battles. Duels require the target to accept. Invitations and battles expire after ten minutes. Stale actions and other users' actions are rejected. The initial bot uses basic combat rules and proposed reward values.
+
+Chat XP, additional elements, quests, shops and ranked matchmaking remain planned. The bot currently requests only the Guilds gateway intent. Enable additional intents only when implementing a feature that needs them.
+
+## Verify
+
+~~~sh
+npm run check
+~~~
+
+The database integration test is skipped unless PG_TEST_DATABASE_URL points to a disposable PostgreSQL database with permission to create and drop test schemas. Never point the test variable at production. The test creates a random schema and removes it on completion.
+
+Live Discord login and a hosted database require your own credentials and network access. The repository does not include those secrets.
