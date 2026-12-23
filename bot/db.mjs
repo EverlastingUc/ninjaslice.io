@@ -9,7 +9,7 @@ export function createPool() {
     connectionTimeoutMillis: 10000,
   });
 }
-async function transaction(pool, fn) {
+export async function transaction(pool, fn) {
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
@@ -32,7 +32,7 @@ async function lockPlayers(c, ids) {
   if (r.rowCount !== unique.length)
     throw new Error("Create a NinjaSlice profile with /start first.");
 }
-async function grant(c, id, xp, coins, reason) {
+export async function grant(c, id, xp, coins, reason) {
   await c.query(
     "UPDATE ns_players SET xp=xp+$2, coins=coins+$3 WHERE discord_id=$1",
     [id, xp, coins],
