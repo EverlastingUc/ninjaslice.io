@@ -100,6 +100,15 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 
 ## Work log
 
+### Discord bot — Unique moves and cooldowns
+
+- Added 16 elemental moves, /moves, battle move buttons, energy checks, per-player cooldowns and mark-consuming finishers.
+- New battles snapshot move timing and marks. Existing battles retain their previous skill protocol. Item turns advance cooldowns.
+- Tuned move damage and utility values using the deterministic pairwise simulation. The fixed policy produced 42–58% win rates across 400 matches per pairing.
+- npm run check passed with 42 tests and one skipped networked PostgreSQL test. Local PGlite verified persisted moves, cooldown rejection, item settlement and ranked settlement.
+- Live Discord and networked PostgreSQL remain unverified. Register commands and restart the bot after updating. No migration is required.
+- Next coding task: design and test speed and evasion moves with fair turn ordering.
+
 ### Discord bot — Elemental combat effects
 
 - Added Water shields, Fire burn, Electric charge and Grass healing to server-owned battle snapshots. Existing battles without elements remain neutral.

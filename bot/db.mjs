@@ -1,3 +1,4 @@
+import { enableMoves } from "./moves.mjs";
 import pg from "pg";
 import { randomUUID } from "node:crypto";
 import { newBattle, resolveTurn, rewardPeriod, validSetup } from "./game.mjs";
@@ -135,6 +136,7 @@ export function createStore(pool) {
         const elements = await equippedElements(c, p2 ? [p1, p2] : [p1]);
         state.elements = elements;
         state.skills = elements.map(skillName);
+        enableMoves(state);
         await c.query(
           "INSERT INTO ns_battles(id,p1,p2,status,state,expires_at) VALUES ($1,$2,$3,$4,$5,now()+interval '10 minutes')",
           [id, p1, p2, p2 ? "pending" : "active", state],

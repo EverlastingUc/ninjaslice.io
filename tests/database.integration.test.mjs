@@ -151,6 +151,23 @@ test(
       );
       assert.equal(burnResult.winner, burnMatch.p2);
       assert.equal((await ranked.status(burnMatch.p2)).matches, 1);
+      await store.setup("783", "aquamarine", "Aiko", "Ren");
+      const moveBattle = await store.begin("783");
+      const moved = await store.act(
+        moveBattle.id,
+        "783",
+        0,
+        "water_tidal_edge",
+      );
+      await assert.rejects(
+        () => store.act(moveBattle.id, "783", 1, "water_tidal_edge"),
+        /cooldown/,
+      );
+      await assert.rejects(
+        () => store.act(moveBattle.id, "783", 1, "fire_ember_slash"),
+        /Invalid elemental move/,
+      );
+      assert.equal(moved.state.moveState.turns[0], 1);
       const quests = createQuestStore(pool);
       await store.setup("111", "aquamarine", "Aiko", "Ren");
       await store.setup("222", "flamecrest", "Mira", "Kai");

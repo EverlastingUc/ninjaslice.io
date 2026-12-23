@@ -5,6 +5,9 @@ import { quests } from "./quests.mjs";
 import { shopItems, MAX_PURCHASE } from "./shop.mjs";
 export const commands = [
   new SlashCommandBuilder()
+    .setName("moves")
+    .setDescription("View your equipped elemental moves and cooldowns"),
+  new SlashCommandBuilder()
     .setName("element")
     .setDescription("Manage permanent elements and trials")
     .addSubcommand((s) =>

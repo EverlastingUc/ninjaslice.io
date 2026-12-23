@@ -12,6 +12,7 @@ import {
 } from "discord.js";
 import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
+import { movesFor, moveCooldown, describeMove } from "./moves.mjs";
 import { createElementStore } from "./element-store.mjs";
 import { trials, trialActions, TRIAL_LEVEL } from "./elements.mjs";
 import { createQuestStore } from "./quest-store.mjs";
@@ -25,14 +26,7 @@ import {
   createChatThrottle,
   eligibleChatMessage,
 } from "./chat-xp.mjs";
-import {
-  villages,
-  guides,
-  fighters,
-  rewardTypes,
-  level,
-  ELEMENT_EFFECTS,
-} from "./game.mjs";
+import { villages, guides, fighters, rewardTypes, level } from "./game.mjs";
 
 if (!process.env.DISCORD_BOT_TOKEN)
   throw new Error("DISCORD_BOT_TOKEN is required.");
@@ -151,17 +145,28 @@ function battleMessage(b) {
         " · Charged: " +
         s.effects.charge.map((v) => (v ? "yes" : "no")).join(" / ")
       : "") +
+    (s.moveState
+      ? "\nMarks: " +
+        s.moveState.marks
+          .map((m) => Object.keys(m).join(", ") || "none")
+          .join(" / ")
+      : "") +
     (b.status === "complete"
       ? "\nBattle complete."
       : s.kind === "duel"
         ? "\nTurn: <@" + (s.turn === 0 ? b.p1 : b.p2) + ">"
         : "");
+  const actor = s.turn;
+  const neutralActions =
+    s.moveVersion === 1
+      ? ["attack", "guard", "focus"]
+      : ["attack", "skill", "guard", "focus"];
   const components =
     b.status === "complete"
       ? []
       : [
           row(
-            ...["attack", "skill", "guard", "focus"].map((action) =>
+            ...neutralActions.map((action) =>
               button(
                 action[0].toUpperCase() + action.slice(1),
                 "ns:a:" + b.id + ":" + s.version + ":" + action,
@@ -172,6 +177,22 @@ function battleMessage(b) {
             ),
           ),
         ];
+  if (b.status !== "complete" && s.moveVersion === 1) {
+    const choices = movesFor(s.elements?.[actor]);
+    if (choices.length)
+      components.push(
+        row(
+          ...choices.map((move) => {
+            const cooldown = moveCooldown(s, actor, move.id);
+            return button(
+              move.name + (cooldown ? " (" + cooldown + ")" : ""),
+              "ns:a:" + b.id + ":" + s.version + ":" + move.id,
+              ButtonStyle.Secondary,
+            ).setDisabled(cooldown > 0 || s.energy[actor] < move.cost);
+          }),
+        ),
+      );
+  }
   return { content, components, allowedMentions: noMentions };
 }
 function trialMessage(t) {
@@ -234,6 +255,8 @@ function invitation(b) {
   };
 }
 const publicErrors = new Set([
+  "Invalid elemental move.",
+  "This move is on cooldown.",
   "Unknown element.",
   "Element already unlocked.",
   "Element trials require level 3.",
@@ -308,7 +331,15 @@ client.on(Events.InteractionCreate, async (i) => {
       const name = i.commandName,
         id = i.user.id;
       await i.deferReply(name === "battle" ? {} : privateReply);
-      if (name === "element") {
+      if (name === "moves") {
+        const s = await elementStore.status(id);
+        await i.editReply(
+          "Equipped: " +
+            s.equipped +
+            "\n" +
+            movesFor(s.equipped).map(describeMove).join("\n"),
+        );
+      } else if (name === "element") {
         const action = i.options.getSubcommand();
         if (action === "trial") {
           await i.editReply(
@@ -346,10 +377,7 @@ client.on(Events.InteractionCreate, async (i) => {
             trials
               .map((t) => t.name + " · " + t.id + " · " + t.objective)
               .join("\n") +
-            "\n\n" +
-            Object.entries(ELEMENT_EFFECTS)
-              .map(([id, effect]) => id + " · " + effect)
-              .join("\n");
+            "\nUse /moves to view equipped moves.";
           await i.editReply(
             s.trial
               ? {

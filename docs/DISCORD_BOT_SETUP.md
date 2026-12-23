@@ -51,7 +51,7 @@ Registration targets DISCORD_GUILD_ID. For deliberate global registration, remov
 | /wild | Start a private wild battle |
 | /battle user | Invite another registered player to a public duel |
 
-Use Attack, Skill, Guard and Focus buttons during battles. Duels require the target to accept. Invitations and battles expire after ten minutes. Stale actions and other users' actions are rejected. The initial bot uses basic combat rules and proposed reward values.
+Use Attack, Guard, Focus and elemental move buttons during new battles. Older active battles use Skill. Duels require the target to accept. Invitations and battles expire after ten minutes. Stale actions and other users' actions are rejected. The initial bot uses basic combat rules and proposed reward values.
 
 ## Optional chat XP
 
@@ -81,17 +81,23 @@ Run npm run db:migrate and npm run bot:register, then restart the bot after upda
 
 Use /element status to view your starting element, unlocked elements and active trial. At level 3 (200 XP), /element trial starts an additional element's trial. Water requires three guarded hits, Fire requires defeating the warden, Electric requires a win within four turns, and Grass requires recovery before defeating the sentinel.
 
-Trials expire after 15 minutes. Use /element abandon to stop a trial or /element status to resume its buttons. Failed trials can be retried. Unlocks are permanent and the starting village never changes. /element equip selects an unlocked element for future battles. Elemental effects apply to future battles. The base skill damage and 10-energy cost are shared across elements.
+Trials expire after 15 minutes. Use /element abandon to stop a trial or /element status to resume its buttons. Failed trials can be retried. Unlocks are permanent and the starting village never changes. /element equip selects an unlocked element for future battles. Equipped moves apply to future battles. Use /moves to inspect their costs and cooldowns.
 
 Run npm run db:migrate and npm run bot:register, then restart the bot after updating.
 
-## Elemental combat effects
+## Elemental moves and cooldowns
 
-Water grants a 4-point shield for the next direct hit. Guard reduces damage first, then the shield absorbs up to 4. Shields refresh without stacking. Fire burns for 3 HP at the start of each of the target's next two turns. Burn refreshes without stacking and can defeat a target before it acts. Electric charges the next attack or skill for 4 bonus damage. Grass restores up to 5 HP after a skill hit, capped at 100.
+Use /moves to view the four moves for your equipped element. New wild, unranked and ranked battles show move buttons alongside Attack, Guard and Focus. Disabled buttons indicate insufficient energy or a cooldown. The server validates every action.
 
-Effects are stored in the battle snapshot and apply to wild, unranked and ranked battles. Existing battles without an element snapshot retain their previous neutral skills. Wild enemies can be defeated by burn during an item turn, which settles rewards normally.
+A cooldown of 2 blocks that move for the user's next two turns. Other moves remain available. Item use also advances the user's turn. Moves cost 8 energy, with finishers costing 15. Damage moves add a random 0–10 to their base damage. Finishers consume the matching mark for 5 bonus damage when present.
 
-Run node scripts/balance-elements.mjs for deterministic pairwise simulations. Each pairing uses 400 matches with alternating initiative and a fixed skill-then-attack policy. This checks a narrow policy and does not establish competitive balance for human play.
+Water applies Wet, Fire applies Burn, Electric applies Charged and Grass applies Thorn. Marks expire on the target's turns. Burn deals 3 HP at the start of a target turn for up to two turns. Shields do not stack, and healing is capped at 100 HP. Older active battles retain their previous skill rules.
+
+Speed and evasion moves from the naming proposals remain unimplemented. Their initiative and hit rules need a separate design pass.
+
+Run node scripts/balance-elements.mjs for 400 simulated matches per distinct pairing with alternating initiative. The fixed policy uses marks, finishers, utility and Focus. Results cover this policy only. Ranked balance still needs playtesting.
+
+Run npm run bot:register and restart the bot after updating. No database migration is required for this phase.
 
 ## Verify
 
