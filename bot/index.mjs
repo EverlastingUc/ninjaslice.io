@@ -10,6 +10,7 @@ import {
   MessageFlags,
   PermissionFlagsBits,
 } from "discord.js";
+import { createHealthServer } from "./health.mjs";
 import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
 import { movesFor, moveCooldown, describeMove } from "./moves.mjs";
@@ -41,6 +42,15 @@ const throttleChat = createChatThrottle();
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages],
 });
+const health = { ready: false, stopping: false };
+let healthServer;
+if (process.env.PORT) {
+  const port = Number(process.env.PORT);
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw new Error("PORT must be a valid TCP port.");
+  healthServer = createHealthServer(pool, () => health);
+  healthServer.listen(port, "0.0.0.0");
+}
 const privateReply = { flags: MessageFlags.Ephemeral };
 const noMentions = { parse: [] };
 function button(label, id, style = ButtonStyle.Secondary) {
@@ -318,7 +328,17 @@ client.on(Events.MessageCreate, async (message) => {
   }
 });
 let rankedTimer;
+client.on(Events.ShardDisconnect, () => {
+  health.ready = false;
+});
+client.on(Events.ShardReady, () => {
+  health.ready = client.isReady();
+});
+client.on(Events.ShardResume, () => {
+  health.ready = client.isReady();
+});
 client.once(Events.ClientReady, (c) => {
+  health.ready = true;
   console.log("NinjaSlice connected as " + c.user.tag);
   const sweep = () =>
     rankedStore
@@ -699,6 +719,10 @@ client.on(Events.InteractionCreate, async (i) => {
   }
 });
 async function shutdown() {
+  if (health.stopping) return;
+  health.stopping = true;
+  health.ready = false;
+  healthServer?.close();
   clearInterval(rankedTimer);
   client.destroy();
   await pool.end();

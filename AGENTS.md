@@ -100,6 +100,14 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 
 ## Work log
 
+### Discord bot — Deployment readiness
+
+- Added optional HTTP liveness and readiness probes, Docker packaging and deployment instructions.
+- Readiness checks Discord gateway status and database connectivity. Probe responses omit internal errors.
+- npm run check passed with 52 tests and one skipped networked PostgreSQL test.
+- Live deployment, Docker build and Discord login remain unverified. Configure runtime secrets and test guild before release.
+- Next coding task: add a staging smoke-test procedure and operational monitoring.
+
 ### Discord bot — Speed, evasion and turn ordering
 
 - Added version 2 battle ordering, Current Step, Flare Step, Flash Step and Briar Bind. Undertow and Thunder Pulse now slow on hit.

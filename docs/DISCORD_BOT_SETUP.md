@@ -114,3 +114,5 @@ npm run check
 The database integration test is skipped unless PG_TEST_DATABASE_URL points to a disposable PostgreSQL database with permission to create and drop test schemas. Never point the test variable at production. The test creates a random schema and removes it on completion.
 
 Live Discord login and a hosted database require your own credentials and network access. The repository does not include those secrets.
+
+For hosting and health probes, see [deployment instructions](DEPLOYMENT.md).
