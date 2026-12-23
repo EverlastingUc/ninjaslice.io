@@ -26,6 +26,35 @@ export const items = Object.freeze({
 });
 export const quests = Object.freeze([
   {
+    id: "weekly_hunter",
+    name: "Weekly Hunter",
+    event: "wild_win",
+    target: 10,
+    weekly: true,
+    xp: 60,
+    coins: 90,
+    item: "wild_emblem",
+  },
+  {
+    id: "weekly_rival",
+    name: "Weekly Rival",
+    event: "duel_win",
+    target: 3,
+    weekly: true,
+    xp: 60,
+    coins: 90,
+    item: "duel_emblem",
+  },
+  {
+    id: "element_seeker",
+    name: "Element Seeker",
+    event: "element_unlock",
+    target: 1,
+    xp: 30,
+    coins: 40,
+    item: "training_scroll",
+  },
+  {
     id: "first_steps",
     name: "First Steps",
     event: "onboarding",
@@ -78,6 +107,11 @@ export const quests = Object.freeze([
 ]);
 export function questPeriod(quest, date = new Date()) {
   if (!Number.isFinite(date.getTime())) throw new Error("Invalid quest date");
+  if (quest.weekly) {
+    const monday = new Date(date);
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+    return "week:" + monday.toISOString().slice(0, 10);
+  }
   return quest.daily ? date.toISOString().slice(0, 10) : "once";
 }
 // Call inside the transaction holding the player's row lock.

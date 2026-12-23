@@ -1,3 +1,4 @@
+import { advanceQuests } from "./quests.mjs";
 import { randomUUID } from "node:crypto";
 import { transaction, lockPlayers } from "./db.mjs";
 import {
@@ -82,6 +83,7 @@ export function createElementStore(pool) {
           throw new Error("This trial button is unavailable or stale.");
         const state = trialTurn(t.state, action);
         if (state.status === "won") {
+          await advanceQuests(c, id, "element_unlock");
           await c.query(
             "INSERT INTO ns_element_unlocks(discord_id,element) VALUES ($1,$2) ON CONFLICT DO NOTHING",
             [id, t.element],

@@ -10,6 +10,11 @@ import {
   MessageFlags,
   PermissionFlagsBits,
 } from "discord.js";
+import { createTelemetry } from "./telemetry.mjs";
+import { createInsights, pageNumber } from "./insights.mjs";
+import { createCommandGuard } from "./command-guard.mjs";
+import { companions } from "./encounters.mjs";
+import { newTrial, trialTurn } from "./elements.mjs";
 import { createHealthServer } from "./health.mjs";
 import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
@@ -33,6 +38,11 @@ if (!process.env.DISCORD_BOT_TOKEN)
   throw new Error("DISCORD_BOT_TOKEN is required.");
 const pool = createPool();
 const store = createStore(pool);
+const insights = createInsights(pool);
+const commandGuard = createCommandGuard();
+const telemetry = createTelemetry();
+const metricsTimer = setInterval(() => telemetry.flush(), 60000);
+metricsTimer.unref();
 const elementStore = createElementStore(pool);
 const questStore = createQuestStore(pool);
 const shopStore = createShopStore(pool);
@@ -351,6 +361,8 @@ client.once(Events.ClientReady, (c) => {
   rankedTimer.unref();
 });
 client.on(Events.InteractionCreate, async (i) => {
+  const started = Date.now();
+  let failed = false;
   if (!i.isChatInputCommand() && !i.isButton() && !i.isStringSelectMenu())
     return;
   if (!i.isChatInputCommand() && !i.customId.startsWith("ns:")) return;
@@ -358,8 +370,113 @@ client.on(Events.InteractionCreate, async (i) => {
     if (i.isChatInputCommand()) {
       const name = i.commandName,
         id = i.user.id;
+      if (!commandGuard(id)) {
+        await i.reply({
+          ...privateReply,
+          content: "Too many commands. Try again in a minute.",
+        });
+        return;
+      }
       await i.deferReply(name === "battle" ? {} : privateReply);
-      if (name === "moves") {
+      if (name === "stats" || name === "achievements") {
+        const stats = await insights.stats(id);
+        await i.editReply(
+          name === "stats"
+            ? "Battles: " +
+                stats.total +
+                " · Wins: " +
+                stats.wins +
+                " · Losses: " +
+                stats.losses +
+                " · Win rate: " +
+                stats.winRate +
+                "%"
+            : "Achievements\n" +
+                (stats.wins >= 1 ? "First Victory" : "First Victory · locked") +
+                "\n" +
+                (stats.wins >= 10
+                  ? "Veteran · earned"
+                  : "Veteran · " + stats.wins + "/10"),
+        );
+      } else if (name === "history") {
+        const page = pageNumber(i.options.getInteger("page") ?? 1);
+        const rows = await insights.history(id, page);
+        await i.editReply(
+          "Battle history · Page " +
+            page +
+            "\n" +
+            (rows.length
+              ? rows
+                  .map(
+                    (b) =>
+                      b.id +
+                      " · " +
+                      new Date(b.created_at).toISOString().slice(0, 10) +
+                      " · " +
+                      (b.state.mode ?? b.state.kind) +
+                      " · " +
+                      ((
+                        b.winner
+                          ? b.winner === id
+                          : (b.p1 === id && b.state.hp[1] === 0) ||
+                            (b.p2 === id && b.state.hp[0] === 0)
+                      )
+                        ? "Win"
+                        : "Loss"),
+                  )
+                  .join("\n")
+              : "No completed battles on this page."),
+        );
+      } else if (name === "settings") {
+        const key = i.options.getString("setting", true);
+        const prefs = await insights.preferences(id, {
+          [key]: i.options.getBoolean("enabled", true),
+        });
+        await i.editReply(
+          "Notifications: " +
+            prefs.notifications +
+            " · Private profile: " +
+            prefs.private_profile,
+        );
+      } else if (name === "training") {
+        const state = trialTurn(
+          newTrial("water"),
+          i.options.getString("action", true),
+        );
+        await i.editReply(
+          "Training dummy · " +
+            state.log +
+            "\nPractice only. No rewards or rating changes.",
+        );
+      } else if (name === "explore") {
+        await i.editReply(
+          battleMessage(
+            await store.begin(id, null, i.options.getString("enemy", true)),
+          ),
+        );
+      } else if (name === "companions") {
+        await i.editReply(
+          Object.values(companions)
+            .flatMap((group) =>
+              Object.entries(group).map(([n, b]) => n + " · " + b),
+            )
+            .join("\n"),
+        );
+      } else if (name === "moderation") {
+        if (
+          !i.inGuild() ||
+          !i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)
+        ) {
+          await i.editReply("Manage Server permission is required.");
+          return;
+        }
+        await insights.audit(i.guildId, id, "view_moderation");
+        await i.editReply(
+          "Server chat XP: " +
+            (await chatXp.enabled(i.guildId)) +
+            ". Use /chatxp to change it.",
+        );
+      } else if (name === "moves") {
         const s = await elementStore.status(id);
         await i.editReply(
           "Equipped: " +
@@ -419,6 +536,19 @@ client.on(Events.InteractionCreate, async (i) => {
         const action = i.options.getSubcommand();
         if (action === "join") {
           const result = await rankedStore.join(id);
+          if (
+            result.battle &&
+            (await insights.notifyEnabled(result.battle.p1).catch(() => false))
+          ) {
+            void client.users
+              .fetch(result.battle.p1)
+              .then((u) =>
+                u.send(
+                  "A ranked match is ready. Open /ranked status in NinjaSlice.",
+                ),
+              )
+              .catch(() => {});
+          }
           await i.editReply(
             result.battle
               ? battleMessage(result.battle)
@@ -576,12 +706,23 @@ client.on(Events.InteractionCreate, async (i) => {
             " awards per UTC day per server. No message content is stored.",
         );
       } else if (name === "help") {
+        const page = i.options.getInteger("page") ?? 1;
+        const size = 10;
+        const pages = Math.ceil(commands.length / size);
+        if (page > pages)
+          throw new Error("Choose a page between 1 and " + pages + ".");
         await i.editReply({
           content:
-            "NinjaSlice commands\n" +
+            "NinjaSlice commands · " +
+            page +
+            "/" +
+            pages +
+            "\n" +
             commands
-              .map((c) => "/" + c.name + " — " + c.description)
-              .join("\n"),
+              .slice((page - 1) * size, page * size)
+              .map((c) => "/" + c.name + " · " + c.description)
+              .join("\n") +
+            "\nUse /help page to browse.",
           allowedMentions: noMentions,
         });
       } else if (name === "village") {
@@ -712,10 +853,13 @@ client.on(Events.InteractionCreate, async (i) => {
       await i.editReply(battleMessage(b));
     }
   } catch (e) {
+    failed = true;
     const content = safeError(e);
     if (i.deferred || i.replied)
       await i.followUp({ ...privateReply, content }).catch(() => {});
     else await i.reply({ ...privateReply, content }).catch(() => {});
+  } finally {
+    telemetry.record(Date.now() - started, failed);
   }
 });
 async function shutdown() {
@@ -724,6 +868,8 @@ async function shutdown() {
   health.ready = false;
   healthServer?.close();
   clearInterval(rankedTimer);
+  clearInterval(metricsTimer);
+  telemetry.flush();
   client.destroy();
   await pool.end();
 }

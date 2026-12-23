@@ -1,9 +1,78 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
 import { rewardTypes } from "./game.mjs";
+import { enemies } from "./encounters.mjs";
 import { trials } from "./elements.mjs";
 import { quests } from "./quests.mjs";
 import { shopItems, MAX_PURCHASE } from "./shop.mjs";
 export const commands = [
+  new SlashCommandBuilder()
+    .setName("stats")
+    .setDescription("View your battle statistics"),
+  new SlashCommandBuilder()
+    .setName("history")
+    .setDescription("View your completed battles")
+    .addIntegerOption((o) =>
+      o
+        .setName("page")
+        .setDescription("Page number")
+        .setMinValue(1)
+        .setMaxValue(1000),
+    ),
+  new SlashCommandBuilder()
+    .setName("settings")
+    .setDescription("Manage private bot preferences")
+    .addStringOption((o) =>
+      o
+        .setName("setting")
+        .setDescription("Preference")
+        .setRequired(true)
+        .addChoices(
+          { name: "Notifications", value: "notifications" },
+          { name: "Private profile", value: "private_profile" },
+        ),
+    )
+    .addBooleanOption((o) =>
+      o
+        .setName("enabled")
+        .setDescription("Enable or disable")
+        .setRequired(true),
+    ),
+  new SlashCommandBuilder()
+    .setName("achievements")
+    .setDescription("View earned titles and milestones"),
+  new SlashCommandBuilder()
+    .setName("training")
+    .setDescription("Practice combat without rewards")
+    .addStringOption((o) =>
+      o
+        .setName("action")
+        .setDescription("Practice action")
+        .setRequired(true)
+        .addChoices(
+          ...["attack", "skill", "guard", "focus"].map((v) => ({
+            name: v,
+            value: v,
+          })),
+        ),
+    ),
+  new SlashCommandBuilder()
+    .setName("explore")
+    .setDescription("Choose a village encounter")
+    .addStringOption((o) =>
+      o
+        .setName("enemy")
+        .setDescription("Encounter")
+        .setRequired(true)
+        .addChoices(...enemies.map((e) => ({ name: e.name, value: e.id }))),
+    ),
+  new SlashCommandBuilder()
+    .setName("companions")
+    .setDescription("Read companion biographies"),
+  new SlashCommandBuilder()
+    .setName("moderation")
+    .setDescription("View server moderation settings")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .setDMPermission(false),
   new SlashCommandBuilder()
     .setName("moves")
     .setDescription("View your equipped elemental moves and cooldowns"),
@@ -137,7 +206,14 @@ export const commands = [
     .setDescription("Create your NinjaSlice profile"),
   new SlashCommandBuilder()
     .setName("help")
-    .setDescription("Show NinjaSlice commands"),
+    .setDescription("Show NinjaSlice commands")
+    .addIntegerOption((o) =>
+      o
+        .setName("page")
+        .setDescription("Help page")
+        .setMinValue(1)
+        .setMaxValue(10),
+    ),
   new SlashCommandBuilder()
     .setName("profile")
     .setDescription("View your profile"),

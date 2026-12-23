@@ -7,8 +7,8 @@ export function createQuestStore(pool) {
         await lockPlayers(c, [id]);
         await advanceQuests(c, id, "onboarding", date);
         const result = await c.query(
-          "SELECT quest_id,period_key,progress,claimed_at FROM ns_quest_progress WHERE discord_id=$1 AND period_key IN ('once',$2)",
-          [id, date.toISOString().slice(0, 10)],
+          "SELECT quest_id,period_key,progress,claimed_at FROM ns_quest_progress WHERE discord_id=$1 AND period_key=ANY($2::text[])",
+          [id, [...new Set(quests.map((q) => questPeriod(q, date)))]],
         );
         return quests.map((q) => {
           const row = result.rows.find(

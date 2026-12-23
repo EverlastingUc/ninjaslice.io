@@ -59,6 +59,12 @@ test(
       );
       await pool.query(
         await readFile(
+          new URL("../bot/migrations/006_preferences.sql", import.meta.url),
+          "utf8",
+        ),
+      );
+      await pool.query(
+        await readFile(
           new URL("../bot/migrations/005_elements.sql", import.meta.url),
           "utf8",
         ),

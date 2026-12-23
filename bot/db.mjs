@@ -1,3 +1,4 @@
+import { enemies, encounter } from "./encounters.mjs";
 import { enableMoves } from "./moves.mjs";
 import pg from "pg";
 import { randomUUID } from "node:crypto";
@@ -112,7 +113,9 @@ export function createStore(pool) {
         return { xp, coins };
       });
     },
-    async begin(p1, p2 = null) {
+    async begin(p1, p2 = null, enemyId = null) {
+      if (enemyId && (p2 || !encounter(enemyId)))
+        throw new Error("Unknown encounter.");
       if (p1 === p2) throw new Error("Choose another player.");
       return transaction(pool, async (c) => {
         await lockPlayers(c, p2 ? [p1, p2] : [p1]);
@@ -127,12 +130,11 @@ export function createStore(pool) {
           [p2 ? [p1, p2] : [p1]],
         );
         const id = randomUUID(),
-          state = newBattle(
-            p2 ? "duel" : "wild",
-            ["Mist Wolf", "Cinder Scout", "Storm Mote", "Briar Prowler"][
-              Math.floor(Math.random() * 4)
-            ],
-          );
+          enemy =
+            encounter(enemyId) ??
+            enemies[Math.floor(Math.random() * enemies.length)],
+          state = newBattle(p2 ? "duel" : "wild", enemy.name);
+        if (!p2) state.enemyPattern = enemy.pattern;
         const elements = await equippedElements(c, p2 ? [p1, p2] : [p1]);
         state.elements = elements;
         state.skills = elements.map(skillName);

@@ -1,3 +1,4 @@
+import { enemyDamage } from "./encounters.mjs";
 import { randomInt } from "node:crypto";
 import { advanceOrder, changeSpeed, evadeHit } from "./turn-order.mjs";
 import {
@@ -91,7 +92,7 @@ function wildRetaliation(s, roll, evadeRoll) {
   if ((s.moveVersion ?? 0) < 2) tickMarks(s, 1);
   const burn = burnTick(s, 1);
   if (s.hp[1] <= 0) return " Enemy defeated by burn.";
-  let raw = 8 + Math.floor(roll() / 2);
+  let raw = enemyDamage(s, roll);
   if (s.order?.slowGuard[1]) {
     raw = Math.ceil(raw * 0.75);
     s.order.slowGuard[1] = false;

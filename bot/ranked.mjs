@@ -207,7 +207,7 @@ export function createRankedStore(pool) {
     async leaderboard() {
       return (
         await pool.query(
-          "SELECT discord_id,rating,matches,wins,losses FROM ns_rankings WHERE matches>0 ORDER BY rating DESC,wins DESC,discord_id LIMIT 10",
+          "SELECT r.discord_id,r.rating,r.matches,r.wins,r.losses FROM ns_rankings r LEFT JOIN ns_preferences p USING(discord_id) WHERE r.matches>0 AND NOT COALESCE(p.private_profile,false) ORDER BY r.rating DESC,r.wins DESC,r.discord_id LIMIT 10",
         )
       ).rows;
     },
