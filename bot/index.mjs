@@ -12,6 +12,8 @@ import {
 import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
 import { createQuestStore } from "./quest-store.mjs";
+import { createShopStore, shopItems } from "./shop.mjs";
+import { items } from "./quests.mjs";
 import {
   CHAT_XP,
   createChatXpStore,
@@ -25,6 +27,7 @@ if (!process.env.DISCORD_BOT_TOKEN)
 const pool = createPool();
 const store = createStore(pool);
 const questStore = createQuestStore(pool);
+const shopStore = createShopStore(pool);
 const chatXp = createChatXpStore(pool);
 const throttleChat = createChatThrottle();
 const client = new Client({
@@ -175,6 +178,14 @@ const publicErrors = new Set([
   "Unknown quest.",
   "Quest is not complete.",
   "Quest already claimed.",
+  "Invalid purchase.",
+  "Not enough Ninja Coins.",
+  "Inventory stack limit reached.",
+  "This item cannot be used.",
+  "Start a wild battle before using an item.",
+  "You do not own this item.",
+  "HP is already full.",
+  "Energy is already full.",
 ]);
 function safeError(e) {
   if (publicErrors.has(e?.message)) return e.message;
@@ -211,7 +222,41 @@ client.on(Events.InteractionCreate, async (i) => {
       const name = i.commandName,
         id = i.user.id;
       await i.deferReply(name === "battle" ? {} : privateReply);
-      if (name === "quests") {
+      if (name === "shop") {
+        await i.editReply(
+          shopItems
+            .map(
+              (item) =>
+                items[item.id].name +
+                " · " +
+                item.price +
+                " coins\n" +
+                items[item.id].description,
+            )
+            .join("\n"),
+        );
+      } else if (name === "buy") {
+        const receipt = await shopStore.buy(
+          id,
+          i.options.getString("item", true),
+          i.options.getInteger("quantity") ?? 1,
+        );
+        await i.editReply(
+          "Purchased " +
+            receipt.quantity +
+            " × " +
+            receipt.name +
+            " for " +
+            receipt.cost +
+            " Ninja Coins.",
+        );
+      } else if (name === "use") {
+        await i.editReply(
+          battleMessage(
+            await shopStore.use(id, i.options.getString("item", true)),
+          ),
+        );
+      } else if (name === "quests") {
         const list = await questStore.list(id);
         await i.editReply(
           list
