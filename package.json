@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "NinjaSlice browser RPG foundation",
+  "description": "NinjaSlice Discord RPG and browser prototype",
   "engines": {
     "node": ">=22"
   },
@@ -11,16 +11,23 @@
     "dev": "node scripts/serve.mjs",
     "build": "tsc -p tsconfig.build.json && node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint app.js scripts tests",
-    "format": "prettier --write src scripts tests *.json eslint.config.js",
-    "format:check": "prettier --check src scripts tests *.json eslint.config.js",
+    "lint": "eslint app.js scripts tests bot",
+    "format": "prettier --write src scripts tests \"bot/*.mjs\" *.json eslint.config.js",
+    "format:check": "prettier --check src scripts tests \"bot/*.mjs\" *.json eslint.config.js",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "bot": "node --env-file-if-exists=.env bot/index.mjs",
+    "bot:register": "node --env-file-if-exists=.env bot/register.mjs",
+    "db:migrate": "node --env-file-if-exists=.env bot/migrate.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.1",
     "eslint": "9.39.1",
     "prettier": "3.6.2",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "pg": "^8.23.1"
   }
 }
