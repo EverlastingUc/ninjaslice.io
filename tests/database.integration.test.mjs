@@ -6,6 +6,7 @@ import pg from "pg";
 import { createStore } from "../bot/db.mjs";
 import { createChatXpStore } from "../bot/chat-xp.mjs";
 import { createQuestStore } from "../bot/quest-store.mjs";
+import { createShopStore } from "../bot/shop.mjs";
 
 test(
   "PostgreSQL profiles, concurrent claims and battles",
@@ -42,6 +43,12 @@ test(
           "utf8",
         ),
       );
+      await pool.query(
+        await readFile(
+          new URL("../bot/migrations/003_shop_items.sql", import.meta.url),
+          "utf8",
+        ),
+      );
       const store = createStore(pool);
       const quests = createQuestStore(pool);
       await store.setup("111", "aquamarine", "Aiko", "Ren");
@@ -49,6 +56,28 @@ test(
       assert.equal(
         await store.setup("111", "verdantia", "Sora", "Hayato"),
         null,
+      );
+      const shop = createShopStore(pool);
+      await store.setup("444", "verdantia", "Sora", "Hayato");
+      await store.claim("444", "daily");
+      const purchases = await Promise.allSettled([
+        shop.buy("444", "field_tonic", 1),
+        shop.buy("444", "field_tonic", 1),
+      ]);
+      assert.equal(purchases.filter((p) => p.status === "fulfilled").length, 1);
+      assert.equal(Number((await store.profile("444")).coins), 10);
+      let shopBattle = await store.begin("444");
+      shopBattle = await store.act(
+        shopBattle.id,
+        "444",
+        shopBattle.state.version,
+        "skill",
+      );
+      const used = await shop.use("444", "field_tonic");
+      assert.equal(used.state.version, shopBattle.state.version + 1);
+      await assert.rejects(() => shop.use("444", "field_tonic"));
+      await assert.rejects(() =>
+        store.act(shopBattle.id, "444", shopBattle.state.version, "attack"),
       );
       const first = await quests.list("111");
       assert.equal(first.find((q) => q.id === "first_steps").progress, 1);
