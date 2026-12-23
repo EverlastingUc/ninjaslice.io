@@ -1,4 +1,12 @@
 export const items = Object.freeze({
+  field_tonic: {
+    name: "Field Tonic",
+    description: "Restores 20 HP in a wild battle.",
+  },
+  focus_draught: {
+    name: "Focus Draught",
+    description: "Restores 10 energy in a wild battle.",
+  },
   training_scroll: {
     name: "Training Scroll",
     description: "A keepsake from onboarding.",
