@@ -100,13 +100,21 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 
 ## Work log
 
+### Discord bot — Shop and consumables
+
+- Added /shop, /buy and /use for Field Tonic and Focus Draught.
+- Purchases atomically check coins and inventory limits. Wild battle use consumes an item and a turn, with item events recorded in PostgreSQL.
+- Added migration 003 and tests. npm run check passed with 21 tests and one skipped networked PostgreSQL integration test. Local PostgreSQL-compatible purchase and usage flows passed.
+- Live Discord and networked PostgreSQL remain unverified. Apply migrations and re-register commands before restarting the bot.
+- Next coding task: ranked matchmaking and rating rules.
+
 ### Discord bot — Quests and inventory
 
 - Added /quests, /quest claim and /inventory with persistent quest progress and collectible items.
 - Added five quests, UTC daily resets, battle and daily reward event hooks, atomic claims and inventory grants.
 - Added migration 002 and tests. npm run check passed with 18 tests and one skipped PostgreSQL integration test. Local PostgreSQL-compatible quest and inventory flows passed.
 - Live Discord and networked PostgreSQL remain unverified. Run migrations and register commands after updating.
-- Next coding task: persistent shop with atomic purchases and item usage.
+- The shop and item usage are recorded above.
 
 ### Discord bot — Opt-in chat XP
 
@@ -121,7 +129,7 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 - Added bot/ with Discord commands, onboarding, PostgreSQL schema and storage, rewards and basic wild and duel battles.
 - Added registration, migration, setup documentation and tests. Website assets were left unchanged.
 - Ran npm run check locally. Twelve tests passed; the optional live PostgreSQL test requires PG_TEST_DATABASE_URL. PostgreSQL-compatible schema and flow were also exercised using a local PGlite instance. This does not verify networked PostgreSQL concurrency.
-- Discord login, command registration and a hosted database have not been verified. Shop and ranked matchmaking remain pending.
+- Discord login, command registration and a hosted database have not been verified. Ranked matchmaking remains pending.
 - Live verification still requires a test Discord application and PostgreSQL.
 
 ### Phase 1 — Foundation
