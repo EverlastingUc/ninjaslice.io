@@ -7,16 +7,27 @@ import {
   GatewayIntentBits,
   StringSelectMenuBuilder,
   MessageFlags,
+  PermissionFlagsBits,
 } from "discord.js";
 import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
+import {
+  CHAT_XP,
+  createChatXpStore,
+  createChatThrottle,
+  eligibleChatMessage,
+} from "./chat-xp.mjs";
 import { villages, guides, fighters, rewardTypes, level } from "./game.mjs";
 
 if (!process.env.DISCORD_BOT_TOKEN)
   throw new Error("DISCORD_BOT_TOKEN is required.");
 const pool = createPool();
 const store = createStore(pool);
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const chatXp = createChatXpStore(pool);
+const throttleChat = createChatThrottle();
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages],
+});
 const privateReply = { flags: MessageFlags.Ephemeral };
 const noMentions = { parse: [] };
 function button(label, id, style = ButtonStyle.Secondary) {
@@ -168,6 +179,21 @@ function safeError(e) {
   );
   return "Something went wrong. Try again later.";
 }
+client.on(Events.MessageCreate, async (message) => {
+  if (
+    !eligibleChatMessage(message) ||
+    !throttleChat(message.guildId, message.author.id)
+  )
+    return;
+  try {
+    await chatXp.award(message.guildId, message.author.id, message.id);
+  } catch (e) {
+    console.error(
+      "Chat XP processing failed:",
+      e?.code ?? e?.name ?? "unknown",
+    );
+  }
+});
 client.once(Events.ClientReady, (c) =>
   console.log("NinjaSlice connected as " + c.user.tag),
 );
@@ -180,7 +206,34 @@ client.on(Events.InteractionCreate, async (i) => {
       const name = i.commandName,
         id = i.user.id;
       await i.deferReply(name === "battle" ? {} : privateReply);
-      if (name === "help") {
+      if (name === "chatxp") {
+        if (
+          !i.inGuild() ||
+          !i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)
+        ) {
+          await i.editReply("Manage Server permission is required.");
+          return;
+        }
+        const action = i.options.getString("action", true);
+        if (!["enable", "disable", "status"].includes(action)) {
+          await i.editReply("Invalid setting.");
+          return;
+        }
+        if (action !== "status")
+          await chatXp.configure(i.guildId, i.user.id, action === "enable");
+        const enabled = await chatXp.enabled(i.guildId);
+        await i.editReply(
+          "Chat XP: " +
+            (enabled ? "enabled" : "disabled") +
+            ". " +
+            CHAT_XP.xp +
+            " XP per eligible message, at most once every " +
+            CHAT_XP.cooldownSeconds +
+            " seconds and " +
+            CHAT_XP.dailyAwards +
+            " awards per UTC day per server. No message content is stored.",
+        );
+      } else if (name === "help") {
         await i.editReply({
           content:
             "NinjaSlice commands\n" +
