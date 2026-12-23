@@ -1,6 +1,22 @@
-import { SlashCommandBuilder } from "discord.js";
+import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
 import { rewardTypes } from "./game.mjs";
 export const commands = [
+  new SlashCommandBuilder()
+    .setName("chatxp")
+    .setDescription("Manage opt-in chat XP for this server")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .setDMPermission(false)
+    .addStringOption((o) =>
+      o
+        .setName("action")
+        .setDescription("Chat XP setting")
+        .setRequired(true)
+        .addChoices(
+          { name: "Enable", value: "enable" },
+          { name: "Disable", value: "disable" },
+          { name: "Status", value: "status" },
+        ),
+    ),
   new SlashCommandBuilder()
     .setName("start")
     .setDescription("Create your NinjaSlice profile"),
