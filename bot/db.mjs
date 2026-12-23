@@ -1,0 +1,155 @@
+import pg from "pg";
+import { randomUUID } from "node:crypto";
+import { newBattle, resolveTurn, rewardPeriod, validSetup } from "./game.mjs";
+export function createPool() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
+  return new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 5,
+    connectionTimeoutMillis: 10000,
+  });
+}
+async function transaction(pool, fn) {
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const result = await fn(c);
+    await c.query("COMMIT");
+    return result;
+  } catch (e) {
+    await c.query("ROLLBACK");
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+async function lockPlayers(c, ids) {
+  const unique = [...new Set(ids)].sort();
+  const r = await c.query(
+    "SELECT discord_id FROM ns_players WHERE discord_id = ANY($1::text[]) ORDER BY discord_id FOR UPDATE",
+    [unique],
+  );
+  if (r.rowCount !== unique.length)
+    throw new Error("Create a NinjaSlice profile with /start first.");
+}
+async function grant(c, id, xp, coins, reason) {
+  await c.query(
+    "UPDATE ns_players SET xp=xp+$2, coins=coins+$3 WHERE discord_id=$1",
+    [id, xp, coins],
+  );
+  await c.query(
+    "INSERT INTO ns_ledger(discord_id,xp_delta,coin_delta,reason) VALUES ($1,$2,$3,$4)",
+    [id, xp, coins, reason],
+  );
+}
+export function createStore(pool) {
+  return {
+    async profile(id) {
+      return (
+        (await pool.query("SELECT * FROM ns_players WHERE discord_id=$1", [id]))
+          .rows[0] ?? null
+      );
+    },
+    async setup(id, village, guide, fighter) {
+      if (!validSetup(village, guide, fighter))
+        throw new Error("Invalid starter selection.");
+      const r = await pool.query(
+        "INSERT INTO ns_players(discord_id,village,guide,fighter) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING *",
+        [id, village, guide, fighter],
+      );
+      return r.rows[0] ?? null;
+    },
+    async claim(id, type, date = new Date()) {
+      const key = rewardPeriod(type, date);
+      const amounts = {
+        daily: [20, 25],
+        weekly: [100, 150],
+        monthly: [250, 400],
+        yearly: [500, 800],
+      };
+      return transaction(pool, async (c) => {
+        await lockPlayers(c, [id]);
+        const r = await c.query(
+          "INSERT INTO ns_claims(discord_id,reward_type,period_key) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING period_key",
+          [id, type, key],
+        );
+        if (!r.rowCount) return null;
+        const [xp, coins] = amounts[type];
+        await grant(c, id, xp, coins, "reward:" + type + ":" + key);
+        return { xp, coins };
+      });
+    },
+    async begin(p1, p2 = null) {
+      if (p1 === p2) throw new Error("Choose another player.");
+      return transaction(pool, async (c) => {
+        await lockPlayers(c, p2 ? [p1, p2] : [p1]);
+        const busy = await c.query(
+          "SELECT id FROM ns_battles WHERE status IN ('pending','active') AND expires_at > now() AND (p1=ANY($1::text[]) OR p2=ANY($1::text[])) LIMIT 1",
+          [p2 ? [p1, p2] : [p1]],
+        );
+        if (busy.rowCount)
+          throw new Error("A player already has an active or pending battle.");
+        const id = randomUUID(),
+          state = newBattle(
+            p2 ? "duel" : "wild",
+            ["Mist Wolf", "Cinder Scout", "Storm Mote", "Briar Prowler"][
+              Math.floor(Math.random() * 4)
+            ],
+          );
+        await c.query(
+          "INSERT INTO ns_battles(id,p1,p2,status,state,expires_at) VALUES ($1,$2,$3,$4,$5,now()+interval '10 minutes')",
+          [id, p1, p2, p2 ? "pending" : "active", state],
+        );
+        return { id, p1, p2, state, status: p2 ? "pending" : "active" };
+      });
+    },
+    async respond(id, actor, accept) {
+      return transaction(pool, async (c) => {
+        const r = await c.query(
+          "SELECT *, expires_at > now() AS fresh FROM ns_battles WHERE id=$1 FOR UPDATE",
+          [id],
+        );
+        const b = r.rows[0];
+        if (!b || !b.fresh || b.status !== "pending" || b.p2 !== actor)
+          throw new Error("This invitation is unavailable.");
+        const status = accept ? "active" : "declined";
+        await c.query("UPDATE ns_battles SET status=$2 WHERE id=$1", [
+          id,
+          status,
+        ]);
+        return { ...b, status };
+      });
+    },
+    async act(id, actor, version, action) {
+      return transaction(pool, async (c) => {
+        const r = await c.query(
+          "SELECT *, expires_at > now() AS fresh FROM ns_battles WHERE id=$1 FOR UPDATE",
+          [id],
+        );
+        const b = r.rows[0];
+        if (!b || !b.fresh || b.status !== "active")
+          throw new Error("This battle is unavailable.");
+        const expected = b.state.turn === 0 ? b.p1 : b.p2;
+        if (actor !== expected || version !== b.state.version)
+          throw new Error("It is not your turn or this button is stale.");
+        const state = resolveTurn(b.state, action);
+        const winner = state.hp[0] <= 0 ? b.p2 : state.hp[1] <= 0 ? b.p1 : null;
+        const ended = state.hp.some((h) => h <= 0);
+        if (ended && winner) {
+          await lockPlayers(c, [winner]);
+          await grant(c, winner, 30, 10, "battle:" + id);
+          await c.query(
+            "UPDATE ns_players SET wins=wins+1 WHERE discord_id=$1",
+            [winner],
+          );
+        }
+        await c.query("UPDATE ns_battles SET state=$2,status=$3 WHERE id=$1", [
+          id,
+          state,
+          ended ? "complete" : "active",
+        ]);
+        return { ...b, state, status: ended ? "complete" : "active", winner };
+      });
+    },
+  };
+}
