@@ -1,4 +1,4 @@
-import { transaction, lockPlayers, grant } from "./db.mjs";
+import { transaction, lockPlayers, grant, settleBattle } from "./db.mjs";
 import { resolveItem } from "./game.mjs";
 import { items } from "./quests.mjs";
 export const shopItems = Object.freeze([
@@ -78,13 +78,7 @@ export function createShopStore(pool) {
             [id, itemId],
           );
         await itemEvent(c, id, itemId, -1, "use");
-        const status = state.hp[0] <= 0 ? "complete" : "active";
-        await c.query("UPDATE ns_battles SET state=$2,status=$3 WHERE id=$1", [
-          b.id,
-          state,
-          status,
-        ]);
-        return { ...b, state, status };
+        return settleBattle(c, b, state);
       });
     },
   };

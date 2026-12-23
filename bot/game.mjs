@@ -43,6 +43,48 @@ export function newBattle(kind, enemy = "Mist Wolf") {
     log: "Battle started.",
   };
 }
+export const ELEMENT_RULES = Object.freeze({
+  shield: 4,
+  burnDamage: 3,
+  burnTurns: 2,
+  charge: 4,
+  heal: 5,
+});
+export const ELEMENT_EFFECTS = Object.freeze({
+  water: "Skill grants a 4-point shield for the next hit.",
+  fire: "Skill burns the target for 3 HP at the start of its next two turns.",
+  electric: "Skill charges the next hit for 4 bonus damage.",
+  grass: "Skill restores up to 5 HP.",
+});
+
+function prepareEffects(s) {
+  s.effects ??= { shield: [0, 0], burn: [0, 0], charge: [false, false] };
+}
+function burnTick(s, actor) {
+  if (!s.effects.burn[actor]) return "";
+  s.effects.burn[actor]--;
+  s.hp[actor] = Math.max(0, s.hp[actor] - ELEMENT_RULES.burnDamage);
+  return " Burn dealt " + ELEMENT_RULES.burnDamage + " damage.";
+}
+function receiveHit(s, target, damage) {
+  if (s.guards[target]) {
+    damage = Math.ceil(damage * 0.4);
+    s.guards[target] = false;
+  }
+  if (s.effects.shield[target]) {
+    damage = Math.max(0, damage - s.effects.shield[target]);
+    s.effects.shield[target] = 0;
+  }
+  s.hp[target] = Math.max(0, s.hp[target] - damage);
+  return damage;
+}
+function wildRetaliation(s, roll) {
+  if (s.hp[1] <= 0) return "";
+  const burn = burnTick(s, 1);
+  if (s.hp[1] <= 0) return " Enemy defeated by burn.";
+  const damage = receiveHit(s, 0, 8 + Math.floor(roll() / 2));
+  return burn + " Enemy dealt " + damage + " damage.";
+}
 export function resolveTurn(state, action, roll = () => randomInt(0, 11)) {
   if (
     !["attack", "skill", "guard", "focus"].includes(action) ||
@@ -51,21 +93,45 @@ export function resolveTurn(state, action, roll = () => randomInt(0, 11)) {
   )
     throw new Error("Invalid action");
   const next = structuredClone(state);
+  prepareEffects(next);
   const actor = next.turn,
     target = 1 - actor;
+  if (action === "skill" && next.energy[actor] < 10)
+    throw new Error("Not enough energy. Use Focus.");
+  const burn = burnTick(next, actor);
+  if (next.hp[actor] <= 0) {
+    next.log = "Burn defeated the player.";
+    next.version++;
+    return next;
+  }
   if (action === "attack" || action === "skill") {
-    if (action === "skill" && next.energy[actor] < 10)
-      throw new Error("Not enough energy. Use Focus.");
     if (action === "skill") next.energy[actor] -= 10;
     let damage = 12 + roll() + (action === "skill" ? 8 : 0);
-    if (next.guards[target]) {
-      damage = Math.ceil(damage * 0.4);
-      next.guards[target] = false;
+    if (next.effects.charge[actor]) {
+      damage += ELEMENT_RULES.charge;
+      next.effects.charge[actor] = false;
     }
-    next.hp[target] = Math.max(0, next.hp[target] - damage);
+    damage = receiveHit(next, target, damage);
     const move =
       action === "skill" ? (next.skills?.[actor] ?? "Skill") : "Attack";
     next.log = move + " dealt " + damage + " damage.";
+    if (action === "skill") {
+      const element = next.elements?.[actor];
+      if (element === "water") {
+        next.effects.shield[actor] = ELEMENT_RULES.shield;
+        next.log += " Shield: " + ELEMENT_RULES.shield + ".";
+      } else if (element === "fire" && next.hp[target] > 0) {
+        next.effects.burn[target] = ELEMENT_RULES.burnTurns;
+        next.log += " Burn applied.";
+      } else if (element === "electric") {
+        next.effects.charge[actor] = true;
+        next.log += " Charged.";
+      } else if (element === "grass") {
+        const healed = Math.min(ELEMENT_RULES.heal, 100 - next.hp[actor]);
+        next.hp[actor] += healed;
+        next.log += " Restored " + healed + " HP.";
+      }
+    }
   } else if (action === "guard") {
     next.guards[actor] = true;
     next.log = "Guard reduces the next incoming hit.";
@@ -73,15 +139,8 @@ export function resolveTurn(state, action, roll = () => randomInt(0, 11)) {
     next.energy[actor] = Math.min(30, next.energy[actor] + 10);
     next.log = "Focus restored energy.";
   }
-  if (next.kind === "wild" && next.hp[target] > 0) {
-    let damage = 8 + Math.floor(roll() / 2);
-    if (next.guards[actor]) {
-      damage = Math.ceil(damage * 0.4);
-      next.guards[actor] = false;
-    }
-    next.hp[actor] = Math.max(0, next.hp[actor] - damage);
-    next.log += " Enemy dealt " + damage + " damage.";
-  }
+  next.log = burn.trimStart() + (burn ? " " : "") + next.log;
+  if (next.kind === "wild") next.log += wildRetaliation(next, roll);
   next.version++;
   if (next.hp[target] > 0 && next.hp[actor] > 0 && next.kind === "duel")
     next.turn = target;
@@ -101,13 +160,8 @@ export function resolveItem(state, itemId, roll = () => randomInt(0, 11)) {
     next.energy[0] = Math.min(30, next.energy[0] + 10);
     next.log = "Used Focus Draught.";
   } else throw new Error("This item cannot be used.");
-  let damage = 8 + Math.floor(roll() / 2);
-  if (next.guards[0]) {
-    damage = Math.ceil(damage * 0.4);
-    next.guards[0] = false;
-  }
-  next.hp[0] = Math.max(0, next.hp[0] - damage);
-  next.log += " Enemy dealt " + damage + " damage.";
+  prepareEffects(next);
+  next.log += wildRetaliation(next, roll);
   next.version++;
   return next;
 }

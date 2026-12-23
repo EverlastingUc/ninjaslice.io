@@ -25,7 +25,14 @@ import {
   createChatThrottle,
   eligibleChatMessage,
 } from "./chat-xp.mjs";
-import { villages, guides, fighters, rewardTypes, level } from "./game.mjs";
+import {
+  villages,
+  guides,
+  fighters,
+  rewardTypes,
+  level,
+  ELEMENT_EFFECTS,
+} from "./game.mjs";
 
 if (!process.env.DISCORD_BOT_TOKEN)
   throw new Error("DISCORD_BOT_TOKEN is required.");
@@ -136,6 +143,14 @@ function battleMessage(b) {
     s.energy[1] +
     "\n" +
     s.log +
+    (s.effects
+      ? "\nShield: " +
+        s.effects.shield.join(" / ") +
+        " · Burn: " +
+        s.effects.burn.join(" / ") +
+        " · Charged: " +
+        s.effects.charge.map((v) => (v ? "yes" : "no")).join(" / ")
+      : "") +
     (b.status === "complete"
       ? "\nBattle complete."
       : s.kind === "duel"
@@ -330,6 +345,10 @@ client.on(Events.InteractionCreate, async (i) => {
             ".\n" +
             trials
               .map((t) => t.name + " · " + t.id + " · " + t.objective)
+              .join("\n") +
+            "\n\n" +
+            Object.entries(ELEMENT_EFFECTS)
+              .map(([id, effect]) => id + " · " + effect)
               .join("\n");
           await i.editReply(
             s.trial

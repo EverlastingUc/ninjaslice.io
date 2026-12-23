@@ -81,9 +81,17 @@ Run npm run db:migrate and npm run bot:register, then restart the bot after upda
 
 Use /element status to view your starting element, unlocked elements and active trial. At level 3 (200 XP), /element trial starts an additional element's trial. Water requires three guarded hits, Fire requires defeating the warden, Electric requires a win within four turns, and Grass requires recovery before defeating the sentinel.
 
-Trials expire after 15 minutes. Use /element abandon to stop a trial or /element status to resume its buttons. Failed trials can be retried. Unlocks are permanent and the starting village never changes. /element equip selects an unlocked element for future battles. Currently the skill name changes and its damage and energy cost remain the same across elements.
+Trials expire after 15 minutes. Use /element abandon to stop a trial or /element status to resume its buttons. Failed trials can be retried. Unlocks are permanent and the starting village never changes. /element equip selects an unlocked element for future battles. Elemental effects apply to future battles. The base skill damage and 10-energy cost are shared across elements.
 
 Run npm run db:migrate and npm run bot:register, then restart the bot after updating.
+
+## Elemental combat effects
+
+Water grants a 4-point shield for the next direct hit. Guard reduces damage first, then the shield absorbs up to 4. Shields refresh without stacking. Fire burns for 3 HP at the start of each of the target's next two turns. Burn refreshes without stacking and can defeat a target before it acts. Electric charges the next attack or skill for 4 bonus damage. Grass restores up to 5 HP after a skill hit, capped at 100.
+
+Effects are stored in the battle snapshot and apply to wild, unranked and ranked battles. Existing battles without an element snapshot retain their previous neutral skills. Wild enemies can be defeated by burn during an item turn, which settles rewards normally.
+
+Run node scripts/balance-elements.mjs for deterministic pairwise simulations. Each pairing uses 400 matches with alternating initiative and a fixed skill-then-attack policy. This checks a narrow policy and does not establish competitive balance for human play.
 
 ## Verify
 

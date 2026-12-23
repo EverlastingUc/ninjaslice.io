@@ -45,6 +45,34 @@ export async function grant(c, id, xp, coins, reason) {
     [id, xp, coins, reason],
   );
 }
+export async function settleBattle(c, b, state) {
+  const id = b.id;
+  const winner = state.hp[0] <= 0 ? b.p2 : state.hp[1] <= 0 ? b.p1 : null;
+  const ended = state.hp.some((h) => h <= 0);
+  if (ended && winner) {
+    await lockPlayers(c, b.state.mode === "ranked" ? [b.p1, b.p2] : [winner]);
+    if (b.state.mode === "ranked") {
+      const result = await applyRankResult(c, b, winner);
+      state.log += " Ranked rating: +" + result.delta + " for the winner.";
+    }
+    await grant(c, winner, 30, 10, "battle:" + id);
+    await advanceQuests(
+      c,
+      winner,
+      b.state.kind === "wild" ? "wild_win" : "duel_win",
+    );
+    await c.query("UPDATE ns_players SET wins=wins+1 WHERE discord_id=$1", [
+      winner,
+    ]);
+  }
+  const status = ended ? "complete" : "active";
+  await c.query("UPDATE ns_battles SET state=$2,status=$3 WHERE id=$1", [
+    id,
+    state,
+    status,
+  ]);
+  return { ...b, state, status, winner };
+}
 export function createStore(pool) {
   return {
     async profile(id) {
@@ -105,6 +133,7 @@ export function createStore(pool) {
             ],
           );
         const elements = await equippedElements(c, p2 ? [p1, p2] : [p1]);
+        state.elements = elements;
         state.skills = elements.map(skillName);
         await c.query(
           "INSERT INTO ns_battles(id,p1,p2,status,state,expires_at) VALUES ($1,$2,$3,$4,$5,now()+interval '10 minutes')",
@@ -143,35 +172,7 @@ export function createStore(pool) {
         if (actor !== expected || version !== b.state.version)
           throw new Error("It is not your turn or this button is stale.");
         const state = resolveTurn(b.state, action);
-        const winner = state.hp[0] <= 0 ? b.p2 : state.hp[1] <= 0 ? b.p1 : null;
-        const ended = state.hp.some((h) => h <= 0);
-        if (ended && winner) {
-          await lockPlayers(
-            c,
-            b.state.mode === "ranked" ? [b.p1, b.p2] : [winner],
-          );
-          if (b.state.mode === "ranked") {
-            const result = await applyRankResult(c, b, winner);
-            state.log +=
-              " Ranked rating: +" + result.delta + " for the winner.";
-          }
-          await grant(c, winner, 30, 10, "battle:" + id);
-          await advanceQuests(
-            c,
-            winner,
-            b.state.kind === "wild" ? "wild_win" : "duel_win",
-          );
-          await c.query(
-            "UPDATE ns_players SET wins=wins+1 WHERE discord_id=$1",
-            [winner],
-          );
-        }
-        await c.query("UPDATE ns_battles SET state=$2,status=$3 WHERE id=$1", [
-          id,
-          state,
-          ended ? "complete" : "active",
-        ]);
-        return { ...b, state, status: ended ? "complete" : "active", winner };
+        return settleBattle(c, b, state);
       });
     },
   };

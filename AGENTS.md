@@ -100,6 +100,15 @@ Mark a phase complete only after its acceptance criteria are satisfied. Add part
 
 ## Work log
 
+### Discord bot — Elemental combat effects
+
+- Added Water shields, Fire burn, Electric charge and Grass healing to server-owned battle snapshots. Existing battles without elements remain neutral.
+- Effects work in wild, unranked and ranked battles. Shared settlement handles burn victories during item use.
+- npm run check passed with 35 tests and one skipped networked PostgreSQL test. Local PGlite verified item burn rewards and ranked burn rating settlement.
+- The deterministic balance script ran 400 matches per distinct pairing with alternating initiative and a fixed skill-then-attack policy. Each element won 48–52% of each pairing in this narrow simulation.
+- Live Discord, networked PostgreSQL and human balance testing remain unverified. No migration is needed for this change. Restart the bot after updating.
+- Next coding task: expand the combat move registry with validated cooldowns and distinct moves.
+
 ### Discord bot — Elemental trials
 
 - Added /element status, trial, equip and abandon with permanent unlocks and 15-minute trials.

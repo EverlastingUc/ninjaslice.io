@@ -124,9 +124,11 @@ export function createRankedStore(pool) {
             ) {
               const battleId = randomUUID(),
                 state = { ...newBattle("duel"), mode: "ranked" };
-              state.skills = (
-                await equippedElements(c, [candidate.discord_id, id])
-              ).map(skillName);
+              state.elements = await equippedElements(c, [
+                candidate.discord_id,
+                id,
+              ]);
+              state.skills = state.elements.map(skillName);
               await c.query(
                 "INSERT INTO ns_battles(id,p1,p2,status,state,expires_at) VALUES ($1,$2,$3,'active',$4,now()+interval '10 minutes')",
                 [battleId, candidate.discord_id, id, state],

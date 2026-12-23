@@ -128,6 +128,29 @@ test(
       assert.equal((await ranked.join("666")).queued, true);
       assert.equal(await ranked.cancel("555"), true);
       assert.equal(await ranked.cancel("666"), true);
+      await store.setup("781", "aquamarine", "Aiko", "Ren");
+      await store.setup("782", "verdantia", "Mira", "Kai");
+      await ranked.join("781");
+      const burnMatch = (await ranked.join("782")).battle;
+      assert.deepEqual(burnMatch.state.elements, ["water", "grass"]);
+      burnMatch.state.hp[0] = 2;
+      burnMatch.state.effects = {
+        shield: [0, 0],
+        burn: [1, 0],
+        charge: [false, false],
+      };
+      await pool.query("UPDATE ns_battles SET state=$2 WHERE id=$1", [
+        burnMatch.id,
+        burnMatch.state,
+      ]);
+      const burnResult = await store.act(
+        burnMatch.id,
+        burnMatch.p1,
+        0,
+        "attack",
+      );
+      assert.equal(burnResult.winner, burnMatch.p2);
+      assert.equal((await ranked.status(burnMatch.p2)).matches, 1);
       const quests = createQuestStore(pool);
       await store.setup("111", "aquamarine", "Aiko", "Ren");
       await store.setup("222", "flamecrest", "Mira", "Kai");
@@ -157,6 +180,28 @@ test(
       await assert.rejects(() =>
         store.act(shopBattle.id, "444", shopBattle.state.version, "attack"),
       );
+      await store.setup("780", "flamecrest", "Aiko", "Ren");
+      const burning = await store.begin("780");
+      assert.deepEqual(burning.state.elements, ["fire"]);
+      burning.state.hp = [70, 2];
+      burning.state.effects = {
+        shield: [0, 0],
+        burn: [0, 1],
+        charge: [false, false],
+      };
+      await pool.query("UPDATE ns_battles SET state=$2 WHERE id=$1", [
+        burning.id,
+        burning.state,
+      ]);
+      await pool.query(
+        "INSERT INTO ns_inventory(discord_id,item_id,quantity) VALUES ($1,'field_tonic',1)",
+        ["780"],
+      );
+      const burnWin = await shop.use("780", "field_tonic");
+      assert.equal(burnWin.status, "complete");
+      assert.equal(burnWin.winner, "780");
+      assert.equal(Number((await store.profile("780")).wins), 1);
+      await assert.rejects(() => shop.use("780", "field_tonic"));
       const first = await quests.list("111");
       assert.equal(first.find((q) => q.id === "first_steps").progress, 1);
       await assert.rejects(() => quests.claim("111", "wild_apprentice"));
