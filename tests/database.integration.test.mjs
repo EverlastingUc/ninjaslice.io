@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { createFarmStore } from "../bot/farm.mjs";
 import { createStore } from "../bot/db.mjs";
 import { createPracticeStore } from "../bot/practice.mjs";
 import { createPrivacyStore } from "../bot/privacy.mjs";
@@ -90,6 +91,7 @@ test(
         "009_profile_style.sql",
         "010_progression_curve.sql",
         "011_element_shards_and_backgrounds.sql",
+        "012_farm_and_reward_receipts.sql",
       ]) {
         await pool.query(
           await readFile(
@@ -368,6 +370,46 @@ test(
       assert.equal((await elements.status("991")).shards, 10);
       await elements.equip("991", "ice");
       assert.equal((await elements.status("991")).equipped, "ice");
+      const farm = createFarmStore(pool);
+      await store.setup("992", "aquamarine", "Aiko", "Ren");
+      const planted = await Promise.allSettled([
+        farm.plant("992", 1, "healing_herb"),
+        farm.plant("992", 1, "healing_herb"),
+      ]);
+      assert.equal(planted.filter((r) => r.status === "fulfilled").length, 1);
+      await assert.rejects(() => farm.harvest("992", 1), /not ready/);
+      await pool.query(
+        "UPDATE ns_farm_plots SET ready_at=now()-interval '1 second' WHERE discord_id='992'",
+      );
+      const harvests = await Promise.allSettled([
+        farm.harvest("992", 1),
+        farm.harvest("992", 1),
+      ]);
+      assert.equal(harvests.filter((r) => r.status === "fulfilled").length, 1);
+      assert.equal(
+        harvests.find((r) => r.status === "fulfilled").value,
+        "field_tonic",
+      );
+      const account = createPrivacyStore(pool);
+      await store.claim("992", "daily");
+      await assert.rejects(() => account.resetProgress("992", "no"), /RESET/);
+      await account.resetProgress("992", "RESET");
+      assert.equal(await store.claim("992", "daily"), null);
+      await assert.rejects(
+        () => account.resetProgress("992", "RESET"),
+        /30 days/,
+      );
+      await account.deleteAccount("992", true);
+      await store.setup("992", "aquamarine", "Aiko", "Ren");
+      assert.equal(await store.claim("992", "daily"), null);
+      await assert.rejects(
+        () => farm.plant("992", 1, "healing_herb"),
+        /cooldown/,
+      );
+      await assert.rejects(
+        () => createRankedStore(pool).join("992"),
+        /cooldown/,
+      );
       const privacy = createPrivacyStore(pool);
       const data = await privacy.exportData("111");
       assert.equal(data.profile.discord_id, "111");
