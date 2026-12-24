@@ -1,3 +1,4 @@
+import { withEmoji } from "./discord-emoji.mjs";
 import { levelInfo } from "./progression.mjs";
 import { escapeMarkdown } from "discord.js";
 import { profileColors } from "./profile-style.mjs";
@@ -50,7 +51,7 @@ export function buildProfileEmbed(player, stats, ranking, user) {
         : ""),
     fields: [
       { name: "Village", value: village?.name ?? player.village, inline: true },
-      { name: "Element", value: element, inline: true },
+      { name: "Element", value: withEmoji(element, element), inline: true },
       { name: "Rank", value: rank, inline: true },
       { name: "Wins", value: number.format(stats.wins), inline: true },
       { name: "Losses", value: number.format(stats.losses), inline: true },
