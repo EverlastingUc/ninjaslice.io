@@ -283,3 +283,10 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Removed the battle PNG renderer and attachment. Battles now use native embeds with the existing controls.
 - Preserved the profile card and documented future item artwork filenames.
 - npm run check passed with 76 tests and 4 PostgreSQL tests skipped.
+
+### Discord application emoji presentation
+
+- Added the 11 application emoji IDs visible in the NinjaSlice Developer Portal to a shared presentation registry.
+- Element icons appear in profile embeds, village and element views, battle participant fields and elemental move buttons. The first help page previews all 11.
+- Dark, Fairy and Dragon are preview-only until their game rules are implemented.
+- npm run check passed with 80 tests and 4 PostgreSQL tests skipped. Live Discord rendering still requires a bot restart and visual verification.
