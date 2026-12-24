@@ -11,6 +11,7 @@ import {
   MessageFlags,
   PermissionFlagsBits,
 } from "discord.js";
+import { emojiOption, emojiPreview, withEmoji } from "./discord-emoji.mjs";
 import { renderProfileCard } from "./battle-art.mjs";
 import { buildBattleEmbed } from "./battle-embed.mjs";
 import { buildProfileEmbed } from "./profile-embed.mjs";
@@ -99,6 +100,9 @@ function select(id, placeholder, entries) {
               label,
               value,
               ...(description ? { description } : {}),
+              ...(emojiOption(description)
+                ? { emoji: emojiOption(description) }
+                : {}),
             })),
           ),
       ),
@@ -186,11 +190,13 @@ function battleMessage(b) {
         row(
           ...choices.map((move) => {
             const cooldown = moveCooldown(s, actor, move.id);
-            return button(
+            const moveButton = button(
               move.name + (cooldown ? " (" + cooldown + ")" : ""),
               "ns:a:" + b.id + ":" + s.version + ":" + move.id,
               ButtonStyle.Secondary,
             ).setDisabled(cooldown > 0 || s.energy[actor] < move.cost);
+            const icon = emojiOption(move.element);
+            return icon ? moveButton.setEmoji(icon) : moveButton;
           }),
         ),
       );
@@ -589,7 +595,7 @@ client.on(Events.InteractionCreate, async (i) => {
         const s = await elementStore.status(id);
         await i.editReply(
           "Equipped: " +
-            s.equipped +
+            withEmoji(s.equipped, s.equipped) +
             "\n" +
             movesFor(s.equipped).map(describeMove).join("\n"),
         );
@@ -626,20 +632,23 @@ client.on(Events.InteractionCreate, async (i) => {
           const s = await elementStore.status(id);
           const content =
             "Starting element: " +
-            s.starter +
+            withEmoji(s.starter, s.starter) +
             "\nElement Shards: " +
             s.shards +
             "\nEquipped: " +
-            s.equipped +
+            withEmoji(s.equipped, s.equipped) +
             "\nUnlocked: " +
-            [s.starter, ...s.unlocked].join(", ") +
+            [s.starter, ...s.unlocked].map((e) => withEmoji(e, e)).join(", ") +
             "\nTrials require level " +
             TRIAL_LEVEL +
             ". Unlock cost: " +
             ELEMENT_SHARD_COST +
             " shards. Earn 1 per wild win or 3 from /daily.\n" +
             trials
-              .map((t) => t.name + " · " + t.id + " · " + t.objective)
+              .map(
+                (t) =>
+                  withEmoji(t.id, t.name) + " · " + t.id + " · " + t.objective,
+              )
               .join("\n") +
             "\nUse /moves to view equipped moves.";
           await i.editReply(
@@ -839,6 +848,16 @@ client.on(Events.InteractionCreate, async (i) => {
                 .slice((page - 1) * size, page * size)
                 .map((c) => "**/" + c.name + "** — " + c.description)
                 .join("\n"),
+              ...(page === 1
+                ? {
+                    fields: [
+                      {
+                        name: "Application emoji preview",
+                        value: emojiPreview(),
+                      },
+                    ],
+                  }
+                : {}),
               footer: {
                 text: "Page " + page + "/" + pages + " · /help page:<number>",
               },
@@ -848,8 +867,9 @@ client.on(Events.InteractionCreate, async (i) => {
         });
       } else if (name === "village") {
         await i.editReply(
-          villages.map((v) => v.name + " · " + v.element).join("\n") +
-            "\nChoose once with /start.",
+          villages
+            .map((v) => withEmoji(v.element, v.name + " · " + v.element))
+            .join("\n") + "\nChoose once with /start.",
         );
       } else if (name === "rewards") {
         await i.editReply(
