@@ -1,3 +1,4 @@
+import { validateStyle } from "./profile-style.mjs";
 import { lockPlayers, transaction } from "./db.mjs";
 
 export function pageNumber(value = 1) {
@@ -7,6 +8,42 @@ export function pageNumber(value = 1) {
 }
 export function createInsights(pool) {
   return {
+    async profileVisibility(id) {
+      const result = await pool.query(
+        "SELECT private_profile FROM ns_preferences WHERE discord_id=$1",
+        [id],
+      );
+      return result.rows[0]?.private_profile !== true;
+    },
+    async customize(id, input, reset = false) {
+      const style = validateStyle(input);
+      return transaction(pool, async (c) => {
+        await lockPlayers(c, [id]);
+        if (reset) {
+          await c.query(
+            "UPDATE ns_players SET profile_title=NULL,profile_color=NULL,profile_motto=NULL WHERE discord_id=$1",
+            [id],
+          );
+        } else {
+          for (const [key, value] of Object.entries(style)) {
+            const columns = {
+              title: "profile_title",
+              color: "profile_color",
+              motto: "profile_motto",
+            };
+            await c.query(
+              "UPDATE ns_players SET " +
+                columns[key] +
+                "=$2 WHERE discord_id=$1",
+              [id, value || null],
+            );
+          }
+        }
+        return (
+          await c.query("SELECT * FROM ns_players WHERE discord_id=$1", [id])
+        ).rows[0];
+      });
+    },
     async profileRank(id) {
       return (
         (

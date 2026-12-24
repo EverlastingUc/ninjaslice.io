@@ -258,3 +258,10 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Battle controls remain Discord buttons. Server state remains authoritative; rendering never changes combat results. New battles snapshot fighter names and levels. Older battles use fallback labels.
 - npm run check passed locally with 69 passing tests and 3 skipped database tests. Live Discord attachment rendering and networked PostgreSQL were not verified in this pass.
 - Next: restart the bot and inspect a wild battle and a two-player duel in the test guild.
+
+### Public cards and customization
+
+- Made normal gameplay replies public, keeping account privacy and settings replies private.
+- Added public target profiles with opt-out enforcement, editable title, color and motto, /rating and an embedded /help guide. Migration 009 stores appearance on ns_players.
+- npm run check passed with 72 tests and 3 skipped database tests. Live Discord rendering and migration against the user's database remain unverified.
+- Next: run migrations, register slash commands and restart the bot in the test guild.

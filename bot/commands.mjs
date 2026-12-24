@@ -1,3 +1,4 @@
+import { profileTitles, profileColors } from "./profile-style.mjs";
 import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
 import { rewardTypes } from "./game.mjs";
 import { enemies } from "./encounters.mjs";
@@ -252,7 +253,44 @@ export const commands = [
     ),
   new SlashCommandBuilder()
     .setName("profile")
-    .setDescription("View your profile"),
+    .setDescription("View a player profile")
+    .addUserOption((o) =>
+      o.setName("user").setDescription("Player to view").setRequired(false),
+    ),
+  new SlashCommandBuilder()
+    .setName("customize")
+    .setDescription("Customize your player card")
+    .addSubcommand((s) =>
+      s
+        .setName("set")
+        .setDescription("Update your card appearance")
+        .addStringOption((o) =>
+          o
+            .setName("title")
+            .setDescription("Card title")
+            .addChoices(...profileTitles.map((v) => ({ name: v, value: v }))),
+        )
+        .addStringOption((o) =>
+          o
+            .setName("color")
+            .setDescription("Card accent")
+            .addChoices(
+              ...Object.keys(profileColors).map((v) => ({ name: v, value: v })),
+            ),
+        )
+        .addStringOption((o) =>
+          o
+            .setName("motto")
+            .setDescription("Short motto, or a space to clear it")
+            .setMaxLength(100),
+        ),
+    )
+    .addSubcommand((s) =>
+      s.setName("reset").setDescription("Restore default card appearance"),
+    ),
+  new SlashCommandBuilder()
+    .setName("rating")
+    .setDescription("Explain ranked ELO and ranks"),
   new SlashCommandBuilder()
     .setName("village")
     .setDescription("View starting villages"),

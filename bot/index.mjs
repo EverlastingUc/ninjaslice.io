@@ -449,7 +449,9 @@ client.on(Events.InteractionCreate, async (i) => {
         });
         return;
       }
-      await i.deferReply(name === "battle" ? {} : privateReply);
+      await i.deferReply(
+        ["privacy", "settings"].includes(name) ? privateReply : {},
+      );
       if (name === "stats" || name === "achievements") {
         const stats = await insights.stats(id);
         await i.editReply(
@@ -855,17 +857,19 @@ client.on(Events.InteractionCreate, async (i) => {
         if (page > pages)
           throw new Error("Choose a page between 1 and " + pages + ".");
         await i.editReply({
-          content:
-            "NinjaSlice commands · " +
-            page +
-            "/" +
-            pages +
-            "\n" +
-            commands
-              .slice((page - 1) * size, page * size)
-              .map((c) => "/" + c.name + " · " + c.description)
-              .join("\n") +
-            "\nUse /help page to browse.",
+          embeds: [
+            {
+              color: 0x269bea,
+              title: "NinjaSlice · Command guide",
+              description: commands
+                .slice((page - 1) * size, page * size)
+                .map((c) => "**/" + c.name + "** — " + c.description)
+                .join("\n"),
+              footer: {
+                text: "Page " + page + "/" + pages + " · /help page:<number>",
+              },
+            },
+          ],
           allowedMentions: noMentions,
         });
       } else if (name === "village") {
@@ -882,19 +886,63 @@ client.on(Events.InteractionCreate, async (i) => {
         await i.editReply(
           p ? "Your profile already exists. Use /profile." : setupVillage(id),
         );
+      } else if (name === "rating") {
+        await i.editReply({
+          embeds: [
+            {
+              color: 0x64748b,
+              title: "NinjaSlice · Ranked rating",
+              description:
+                "Start at 1,000 ELO. Use /ranked join to enter matchmaking. Only completed ranked duels change rating. Beating a stronger opponent earns more points. Losing to a weaker opponent costs more points, subject to the 100 ELO floor.",
+              fields: [
+                {
+                  name: "Placements",
+                  value: "Complete 5 ranked matches to receive a named rank.",
+                },
+                {
+                  name: "Rank thresholds",
+                  value:
+                    "Initiate: below 1,000\nGenin: 1,000\nChunin: 1,200\nJonin: 1,400\nElite Jonin: 1,600\nKage: 1,800",
+                },
+              ],
+            },
+          ],
+          allowedMentions: noMentions,
+        });
+      } else if (name === "customize") {
+        const reset = i.options.getSubcommand() === "reset";
+        const input = {};
+        if (!reset) {
+          for (const key of ["title", "color", "motto"]) {
+            const value = i.options.getString(key);
+            if (value !== null) input[key] = value;
+          }
+        }
+        await insights.customize(id, input, reset);
+        await i.editReply(
+          "Profile appearance updated. Use /profile to view it.",
+        );
       } else if (name === "profile") {
-        const p = await store.profile(id);
-        if (!p) await i.editReply("Use /start to create a profile.");
+        const target = i.options.getUser("user") ?? i.user;
+        if (
+          target.id !== id &&
+          !(await insights.profileVisibility(target.id))
+        ) {
+          await i.editReply("This player has a private profile.");
+          return;
+        }
+        const p = await store.profile(target.id);
+        if (!p) await i.editReply("This player has no NinjaSlice profile yet.");
         else {
           const [stats, ranking] = await Promise.all([
-            insights.stats(id),
-            insights.profileRank(id),
+            insights.stats(target.id),
+            insights.profileRank(target.id),
           ]);
           await i.editReply({
             embeds: [
               buildProfileEmbed(p, stats, ranking, {
-                name: i.user.globalName ?? i.user.username,
-                avatar: i.user.displayAvatarURL({ size: 256 }),
+                name: target.globalName ?? target.username,
+                avatar: target.displayAvatarURL({ size: 256 }),
               }),
             ],
             allowedMentions: noMentions,

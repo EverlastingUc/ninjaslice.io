@@ -1,3 +1,5 @@
+import { escapeMarkdown } from "discord.js";
+import { profileColors } from "./profile-style.mjs";
 import { villages } from "./game.mjs";
 import { INITIAL_RATING, PLACEMENT_MATCHES, rankName } from "./rank-rules.mjs";
 
@@ -22,8 +24,8 @@ export function buildProfileEmbed(player, stats, ranking, user) {
   const rank = rankName(rating, matches);
   const joined = Math.floor(new Date(player.created_at).getTime() / 1000);
   return {
-    color: colors[element] ?? 0x368de5,
-    author: { name: "NINJASLICE · PLAYER CARD" },
+    color: profileColors[player.profile_color] ?? colors[element] ?? 0x368de5,
+    author: { name: "NINJASLICE · " + (player.profile_title ?? "PLAYER CARD") },
     title: user.name,
     thumbnail: { url: user.avatar },
     description:
@@ -35,7 +37,10 @@ export function buildProfileEmbed(player, stats, ranking, user) {
       "\n" +
       "**" +
       progress +
-      " / 100 XP** to next level",
+      " / 100 XP** to next level" +
+      (player.profile_motto
+        ? "\n\n" + escapeMarkdown(player.profile_motto)
+        : ""),
     fields: [
       { name: "Village", value: village?.name ?? player.village, inline: true },
       { name: "Element", value: element, inline: true },

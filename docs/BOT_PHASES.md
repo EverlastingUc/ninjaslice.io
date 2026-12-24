@@ -41,3 +41,12 @@ Run migrations before restarting the bot. Test deletion and restore procedures w
 Wild, unranked and ranked battles attach one generated pixel-art PNG to the Discord message. The image combines scenery, characters, HP bars and a short action log. The existing attack, guard, focus and elemental move buttons remain below the message. Each resolved action updates the image and replaces the previous attachment. The full text log remains available in the message.
 
 The renderer uses original procedural artwork and needs no image service. Names and levels are snapshotted for new battles; existing battles use fallback labels. Live Discord rendering remains to be checked in the test guild.
+
+## Public player cards and command visibility
+
+- Gameplay commands, including /wild and /battle, now respond publicly in the channel. /privacy and /settings remain private, as do errors and setup ownership checks.
+- /profile optionally accepts a user. Players who enabled the private profile preference remain hidden from other users and the leaderboard.
+- /customize set changes the caller's title, accent color and short motto. /customize reset restores defaults. Migration 009 stores these choices on the player record.
+- /help displays the paginated command guide. /rating explains ELO and rank thresholds.
+- Ranked wins and losses update ELO after completed ranked duels. Wild and unranked battles do not change ELO.
+- Run migrations and re-register slash commands after updating. Live Discord rendering still requires verification.
