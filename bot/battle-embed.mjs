@@ -1,3 +1,4 @@
+import { withEmoji } from "./discord-emoji.mjs";
 import { EmbedBuilder } from "discord.js";
 
 export function buildBattleEmbed(battle) {
@@ -32,7 +33,7 @@ export function buildBattleEmbed(battle) {
     .setDescription(s.log || "Battle started.")
     .addFields(
       ...names.map((name, i) => ({
-        name,
+        name: withEmoji(s.elements?.[i], name),
         value:
           "HP · " +
           s.hp[i] +
