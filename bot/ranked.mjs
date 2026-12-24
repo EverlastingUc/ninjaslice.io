@@ -102,6 +102,14 @@ export function createRankedStore(pool) {
         }
         const ids = candidate ? [id, candidate.discord_id] : [id];
         await lockPlayers(c, ids);
+        const cooldown = await c.query(
+          "SELECT 1 FROM ns_account_cooldowns WHERE discord_id=$1 AND ranked_after>now()",
+          [id],
+        );
+        if (cooldown.rowCount)
+          throw new Error(
+            "Ranked access is on cooldown after account deletion.",
+          );
         if (await busy(c, [id]))
           throw new Error("A player already has an active or pending battle.");
         await ensureRankings(c, [id]);
