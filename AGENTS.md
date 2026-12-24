@@ -251,3 +251,10 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Readiness checks the running version's migration checksums. Migration execution and readiness share the same manifest loader.
 - Verified npm run db:migrate and npm run check against a disposable local PostgreSQL instance. All 69 tests passed, including concurrent limits and migration ledger checks.
 - Live Discord and hosted staging remain unverified. Next: verify staging health, backup restoration and rollback.
+
+### Single-image battle presentation
+
+- Added an original pixel-art PNG renderer for wild, duel and ranked battle messages. It composes scenery, characters, health panels and the latest action into one image.
+- Battle controls remain Discord buttons. Server state remains authoritative; rendering never changes combat results. New battles snapshot fighter names and levels. Older battles use fallback labels.
+- npm run check passed locally with 69 passing tests and 3 skipped database tests. Live Discord attachment rendering and networked PostgreSQL were not verified in this pass.
+- Next: restart the bot and inspect a wild battle and a two-player duel in the test guild.

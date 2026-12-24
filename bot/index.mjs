@@ -6,11 +6,13 @@ import {
   ButtonStyle,
   Client,
   Events,
+  EmbedBuilder,
   GatewayIntentBits,
   StringSelectMenuBuilder,
   MessageFlags,
   PermissionFlagsBits,
 } from "discord.js";
+import { renderBattle } from "./battle-art.mjs";
 import { buildProfileEmbed } from "./profile-embed.mjs";
 import { createTelemetry } from "./telemetry.mjs";
 import { createInsights, pageNumber } from "./insights.mjs";
@@ -230,7 +232,14 @@ function battleMessage(b) {
         ),
       );
   }
-  return { content, components, allowedMentions: noMentions };
+  return {
+    content,
+    components,
+    attachments: [],
+    embeds: [new EmbedBuilder().setImage("attachment://battle.png")],
+    files: [new AttachmentBuilder(renderBattle(b), { name: "battle.png" })],
+    allowedMentions: noMentions,
+  };
 }
 function practiceMessage(p) {
   const s = p.state;
@@ -982,6 +991,7 @@ client.on(Events.InteractionCreate, async (i) => {
           ? battleMessage(b)
           : {
               content: "Duel declined.",
+              attachments: [],
               components: [],
               allowedMentions: noMentions,
             },

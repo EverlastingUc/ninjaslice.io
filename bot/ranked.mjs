@@ -1,6 +1,11 @@
 import { enableMoves } from "./moves.mjs";
 import { randomUUID } from "node:crypto";
-import { transaction, lockPlayers, grant } from "./db.mjs";
+import {
+  transaction,
+  lockPlayers,
+  grant,
+  snapshotBattlePortraits,
+} from "./db.mjs";
 import { equippedElements, skillName } from "./elements.mjs";
 import { newBattle } from "./game.mjs";
 import { advanceQuests } from "./quests.mjs";
@@ -130,6 +135,11 @@ export function createRankedStore(pool) {
                 id,
               ]);
               state.skills = state.elements.map(skillName);
+              await snapshotBattlePortraits(
+                c,
+                [candidate.discord_id, id],
+                state,
+              );
               enableMoves(state);
               await c.query(
                 "INSERT INTO ns_battles(id,p1,p2,status,state,expires_at) VALUES ($1,$2,$3,'active',$4,now()+interval '10 minutes')",

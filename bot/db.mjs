@@ -38,6 +38,18 @@ export async function lockPlayers(c, ids) {
   if (r.rowCount !== unique.length)
     throw new Error("Create a NinjaSlice profile with /start first.");
 }
+export async function snapshotBattlePortraits(c, ids, state) {
+  const rows = (
+    await c.query(
+      "SELECT discord_id,fighter,village,xp FROM ns_players WHERE discord_id=ANY($1::text[])",
+      [ids],
+    )
+  ).rows;
+  const players = ids.map((id) => rows.find((row) => row.discord_id === id));
+  state.names = players.map((p) => p?.fighter ?? "Ninja");
+  state.levels = players.map((p) => 1 + Math.floor(Number(p?.xp ?? 0) / 100));
+  if (!state.encounterVillage) state.encounterVillage = players[0]?.village;
+}
 export async function grant(c, id, xp, coins, reason) {
   await c.query(
     "UPDATE ns_players SET xp=xp+$2, coins=coins+$3 WHERE discord_id=$1",
@@ -170,6 +182,11 @@ export function createStore(pool) {
         const elements = await equippedElements(c, p2 ? [p1, p2] : [p1]);
         state.elements = elements;
         state.skills = elements.map(skillName);
+        await snapshotBattlePortraits(c, p2 ? [p1, p2] : [p1], state);
+        if (!p2) {
+          state.names[1] = enemy.name;
+          state.levels[1] = enemy.tier === "Veteran" ? 3 : 1;
+        }
         enableMoves(state);
         await c.query(
           "INSERT INTO ns_battles(id,p1,p2,status,state,expires_at) VALUES ($1,$2,$3,$4,$5,now()+interval '10 minutes')",

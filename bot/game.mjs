@@ -117,6 +117,8 @@ export function resolveTurn(
     throw new Error("Invalid action");
   const next = structuredClone(state);
   prepareEffects(next);
+  next.visualAction = action;
+  next.visualActor = next.turn;
   const actor = next.turn,
     target = 1 - actor;
   const neutral = ["attack", "guard", "focus"].includes(action);
@@ -259,6 +261,8 @@ export function resolveItem(
   if (state.kind !== "wild" || state.turn !== 0 || state.hp.some((h) => h <= 0))
     throw new Error("Items can only be used in an active wild battle.");
   const next = structuredClone(state);
+  next.visualAction = "item";
+  next.visualActor = 0;
   if (itemId === "field_tonic") {
     if (next.hp[0] >= 100) throw new Error("HP is already full.");
     next.hp[0] = Math.min(100, next.hp[0] + 20);

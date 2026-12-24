@@ -35,3 +35,9 @@ Keep tokens and database URLs out of source control. Slash-command limits use Po
 - /privacy delete confirm:true permanently deletes the account and associated shared battle records, including opponents' access to those records. Opponent ratings and rewards remain unchanged. Active battles must be finished first. Server administrative audit records associated with the account are removed or anonymized as applicable.
 
 Run migrations before restarting the bot. Test deletion and restore procedures with disposable accounts in staging. Production deployment and Discord command registration require operator credentials.
+
+## Single-image battle display
+
+Wild, unranked and ranked battles attach one generated pixel-art PNG to the Discord message. The image combines scenery, characters, HP bars and a short action log. The existing attack, guard, focus and elemental move buttons remain below the message. Each resolved action updates the image and replaces the previous attachment. The full text log remains available in the message.
+
+The renderer uses original procedural artwork and needs no image service. Names and levels are snapshotted for new battles; existing battles use fallback labels. Live Discord rendering remains to be checked in the test guild.
