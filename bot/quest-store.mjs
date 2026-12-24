@@ -10,6 +10,11 @@ export function createQuestStore(pool) {
           "SELECT quest_id,period_key,progress,claimed_at FROM ns_quest_progress WHERE discord_id=$1 AND period_key=ANY($2::text[])",
           [id, [...new Set(quests.map((q) => questPeriod(q, date)))]],
         );
+        const receipts = await c.query(
+          "SELECT reward_key FROM ns_reward_receipts WHERE discord_id=$1 AND reward_key LIKE 'quest:%'",
+          [id],
+        );
+        const claimedKeys = new Set(receipts.rows.map((r) => r.reward_key));
         return quests.map((q) => {
           const row = result.rows.find(
             (r) => r.quest_id === q.id && r.period_key === questPeriod(q, date),
@@ -17,7 +22,9 @@ export function createQuestStore(pool) {
           return {
             ...q,
             progress: row?.progress ?? 0,
-            claimed: Boolean(row?.claimed_at),
+            claimed:
+              Boolean(row?.claimed_at) ||
+              claimedKeys.has("quest:" + q.id + ":" + questPeriod(q, date)),
           };
         });
       });
@@ -37,6 +44,11 @@ export function createQuestStore(pool) {
         if (!row || row.progress < q.target)
           throw new Error("Quest is not complete.");
         if (row.claimed_at) throw new Error("Quest already claimed.");
+        const receipt = await c.query(
+          "INSERT INTO ns_reward_receipts(discord_id,reward_key) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING reward_key",
+          [id, "quest:" + q.id + ":" + period],
+        );
+        if (!receipt.rowCount) throw new Error("Quest already claimed.");
         await c.query(
           "UPDATE ns_quest_progress SET claimed_at=now() WHERE discord_id=$1 AND quest_id=$2 AND period_key=$3",
           [id, q.id, period],
