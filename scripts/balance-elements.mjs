@@ -1,76 +1,69 @@
 import { newBattle, resolveTurn } from "../bot/game.mjs";
 import { enableMoves, movesFor, moveCooldown } from "../bot/moves.mjs";
-
-const elements = ["water", "fire", "electric", "grass"];
-const repetitions = 200;
-let seed = 1729;
-function randomUnit() {
+import { allRegions } from "../bot/world-data.mjs";
+const args = process.argv.slice(2);
+const runs = Number(args[0] ?? 25);
+if (!Number.isSafeInteger(runs) || runs < 1 || runs > 1000)
+  throw new Error("Pass a run count between 1 and 1000.");
+let seed = Number(args[1] ?? 1729) >>> 0;
+function random() {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return seed / 4294967296;
 }
-function roll() {
-  return Math.floor(randomUnit() * 11);
-}
-function evadeRoll() {
-  return Math.floor(randomUnit() * 100);
-}
-function choose(state) {
-  const actor = state.turn,
-    target = 1 - actor;
-  const choices = movesFor(state.elements[actor]);
-  const ready = (m) =>
-    state.energy[actor] >= m.cost && !moveCooldown(state, actor, m.id);
-  const finish = choices.find((m) => m.effect === "finish");
-  const mark = state.moveState.marks[target][finish.mark];
-  if (mark && ready(finish)) return finish.id;
-  const primary = choices[0];
-  if (ready(primary)) return primary.id;
-  const utility = choices.find(
-    (m) => m.effect === "heal" || m.effect === "shield",
+const roll = () => Math.floor(random() * 11);
+const evade = () => Math.floor(random() * 100);
+function choose(s) {
+  const a = s.turn,
+    target = 1 - a;
+  const choices = movesFor(s.elements[a], 4, s.levels[a]);
+  const available = choices.filter(
+    (m) => m.cost <= s.energy[a] && !moveCooldown(s, a, m.id),
   );
-  if (
-    utility &&
-    ready(utility) &&
-    state.hp[actor] <= 65 &&
-    !state.effects?.shield[actor]
-  )
-    return utility.id;
-  const speed = choices.find(
-    (m) => m.effect === "speed" || m.effect === "evade",
+  const finish = available.find(
+    (m) => m.effect === "finish" && s.moveState.marks[target][m.mark],
   );
-  if (
-    speed &&
-    ready(speed) &&
-    !state.order.evasion[actor] &&
-    !state.order.speed[actor]
-  )
-    return speed.id;
-  const heavy = choices.find((m) => m.effect === "hit" || m.effect === "slow");
-  if (heavy && ready(heavy)) return heavy.id;
-  return state.energy[actor] < 8 ? "focus" : "attack";
+  if (finish) return finish.id;
+  const fang = available.find((m) => m.id.endsWith("_ritual_fang"));
+  if (fang && !Object.keys(s.moveState.marks[target]).length) return fang.id;
+  const hit = available
+    .filter((m) => m.effect !== "finish")
+    .sort((x, y) => y.damage - x.damage)[0];
+  if (hit) return hit.id;
+  return s.energy[a] < 10 ? "focus" : "attack";
 }
-function fight(first, second) {
-  let state = enableMoves({
+export function simulate(first, second, level = 15) {
+  let s = enableMoves({
     ...newBattle("duel"),
-    levels: [15, 15],
+    levels: [level, level],
     elements: [first, second],
   });
-  for (let turn = 0; turn < 100; turn++) {
-    state = resolveTurn(state, choose(state), roll, evadeRoll);
-    if (state.hp[0] === 0) return second;
-    if (state.hp[1] === 0) return first;
+  for (let i = 0; i < 200; i++) {
+    s = resolveTurn(s, choose(s), roll, evade);
+    if (!s.hp[0] || !s.hp[1])
+      return { winner: s.hp[0] ? first : second, turns: i + 1 };
   }
-  return null;
+  return { winner: null, turns: 200 };
 }
-for (let a = 0; a < elements.length; a++) {
-  for (let b = a + 1; b < elements.length; b++) {
-    const first = elements[a],
-      second = elements[b];
-    const results = { [first]: 0, [second]: 0, draw: 0 };
-    for (let i = 0; i < repetitions; i++) {
-      for (const winner of [fight(first, second), fight(second, first)])
-        results[winner ?? "draw"]++;
-    }
-    console.log(first + " vs " + second, results);
+const elements = Object.keys(allRegions);
+const results = [];
+for (let i = 0; i < elements.length; i++)
+  for (let j = i + 1; j < elements.length; j++) {
+    const a = elements[i],
+      b = elements[j];
+    const row = { a, b, aWins: 0, bWins: 0, draws: 0, turns: 0 };
+    for (let n = 0; n < runs; n++)
+      for (const [first, second] of [
+        [a, b],
+        [b, a],
+      ]) {
+        const result = simulate(first, second);
+        if (result.winner === a) row.aWins++;
+        else if (result.winner === b) row.bWins++;
+        else row.draws++;
+        row.turns += result.turns;
+      }
+    row.averageTurns = Math.round((row.turns / (2 * runs)) * 10) / 10;
+    delete row.turns;
+    results.push(row);
   }
-}
+console.log(JSON.stringify({ runsPerSide: runs, level: 15, results }, null, 2));

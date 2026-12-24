@@ -19,7 +19,9 @@
     "bot": "node --env-file-if-exists=.env bot/index.mjs",
     "bot:register": "node --env-file-if-exists=.env bot/register.mjs",
     "db:migrate": "node --env-file-if-exists=.env bot/migrate.mjs",
-    "bot:local": "node --env-file-if-exists=.env scripts/bot-local.mjs"
+    "bot:local": "node --env-file-if-exists=.env scripts/bot-local.mjs",
+    "economy:audit": "node --env-file-if-exists=.env scripts/economy-audit.mjs",
+    "balance:simulate": "node scripts/balance-elements.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.1",

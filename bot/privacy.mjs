@@ -1,3 +1,4 @@
+import { hasActiveRaid } from "./raid-access.mjs";
 import { elements, relic } from "./world-data.mjs";
 import { lockPlayers, transaction } from "./db.mjs";
 const ownedTables = [
@@ -47,6 +48,16 @@ export function createPrivacyStore(pool) {
               id,
             ])
           ).rows;
+        data.raids = (
+          await c.query("SELECT * FROM ns_raid_members WHERE discord_id=$1", [
+            id,
+          ])
+        ).rows;
+        data.raidActions = (
+          await c.query("SELECT * FROM ns_raid_actions WHERE discord_id=$1", [
+            id,
+          ])
+        ).rows;
         data.farm = (
           await c.query(
             "SELECT slot,crop,ready_at FROM ns_farm_plots WHERE discord_id=$1",
@@ -85,6 +96,8 @@ export function createPrivacyStore(pool) {
         throw new Error("Type RESET to confirm the progress reset.");
       return transaction(pool, async (c) => {
         await lockPlayers(c, [id]);
+        if (await hasActiveRaid(c, [id]))
+          throw new Error("Leave your active raid first.");
         const active = await c.query(
           "SELECT 1 FROM ns_battles WHERE (p1=$1 OR p2=$1) AND status IN ('active','pending') AND (expires_at>now() OR state->>'mode'='ranked') LIMIT 1",
           [id],
@@ -141,6 +154,8 @@ export function createPrivacyStore(pool) {
         throw new Error("Confirm account deletion explicitly.");
       return transaction(pool, async (c) => {
         await lockPlayers(c, [id]);
+        if (await hasActiveRaid(c, [id]))
+          throw new Error("Leave your active raid first.");
         const active = await c.query(
           "SELECT id FROM ns_battles WHERE (p1=$1 OR p2=$1) AND status IN ('active','pending') AND (expires_at>now() OR state->>'mode'='ranked') LIMIT 1",
           [id],
@@ -149,6 +164,7 @@ export function createPrivacyStore(pool) {
           throw new Error(
             "Finish your active battles before deleting your account.",
           );
+        await c.query("DELETE FROM ns_raid_members WHERE discord_id=$1", [id]);
         for (const table of [
           "ns_guardian_battles",
           "ns_world_position",

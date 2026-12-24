@@ -1,3 +1,6 @@
+import { setTimeout as delay } from "node:timers/promises";
+import { startEnemyAI } from "./enemy-ai.mjs";
+import { hasActiveRaid } from "./raid-access.mjs";
 import { changeShards, WILD_SHARDS, DAILY_SHARDS } from "./element-shards.mjs";
 import { levelInfo } from "./progression.mjs";
 import { applyCompanion } from "./companions.mjs";
@@ -17,18 +20,29 @@ export function createPool() {
     connectionTimeoutMillis: 10000,
   });
 }
+// Retry only explicit PostgreSQL transaction aborts. An ambiguous connection
+// failure during COMMIT must never be retried automatically.
 export async function transaction(pool, fn) {
-  const c = await pool.connect();
-  try {
-    await c.query("BEGIN");
-    const result = await fn(c);
-    await c.query("COMMIT");
-    return result;
-  } catch (e) {
-    await c.query("ROLLBACK");
-    throw e;
-  } finally {
-    c.release();
+  for (let attempt = 0; ; attempt++) {
+    const c = await pool.connect();
+    let retry = false;
+    try {
+      await c.query("BEGIN");
+      const result = await fn(c);
+      await c.query("COMMIT");
+      return result;
+    } catch (error) {
+      try {
+        await c.query("ROLLBACK");
+      } catch {
+        /* Preserve the original error. */
+      }
+      if (attempt < 2 && ["40P01", "40001"].includes(error?.code)) retry = true;
+      else throw error;
+    } finally {
+      c.release();
+    }
+    if (retry) await delay(10 * (attempt + 1));
   }
 }
 export async function lockPlayers(c, ids) {
@@ -100,6 +114,13 @@ export async function settleBattle(c, b, state) {
 }
 export function createStore(pool) {
   return {
+    async resume(id) {
+      const r = await pool.query(
+        "SELECT * FROM ns_battles WHERE (p1=$1 OR p2=$1) AND status IN ('pending','active') AND expires_at>now() ORDER BY created_at DESC LIMIT 1",
+        [id],
+      );
+      return r.rows[0] ?? null;
+    },
     async profile(id) {
       return (
         (await pool.query("SELECT * FROM ns_players WHERE discord_id=$1", [id]))
@@ -150,6 +171,8 @@ export function createStore(pool) {
       if (p1 === p2) throw new Error("Choose another player.");
       return transaction(pool, async (c) => {
         await lockPlayers(c, p2 ? [p1, p2] : [p1]);
+        if (await hasActiveRaid(c, p2 ? [p1, p2] : [p1]))
+          throw new Error("Leave your active raid first.");
         const guardian = await c.query(
           "SELECT 1 FROM ns_guardian_battles WHERE discord_id=ANY($1::text[]) LIMIT 1",
           [p2 ? [p1, p2] : [p1]],
@@ -178,6 +201,7 @@ export function createStore(pool) {
           state = newBattle(p2 ? "duel" : "wild", enemy.name);
         if (!p2) {
           state.enemyPattern = enemy.pattern;
+          startEnemyAI(state);
           state.encounterVillage = enemy.village;
           if (enemyId && enemy.tier === "Veteran") {
             const progress = await c.query(

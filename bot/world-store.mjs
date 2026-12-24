@@ -1,3 +1,4 @@
+import { hasActiveRaid } from "./raid-access.mjs";
 import { lockPlayers, transaction } from "./db.mjs";
 import { level } from "./game.mjs";
 import { rankName } from "./rank-rules.mjs";
@@ -85,6 +86,8 @@ async function position(c, id) {
       );
 }
 async function idle(c, id) {
+  if (await hasActiveRaid(c, [id]))
+    throw new WorldError("Leave your active raid first.");
   if (
     (
       await c.query("SELECT 1 FROM ns_guardian_battles WHERE discord_id=$1", [
@@ -243,17 +246,31 @@ export function createWorldStore(pool) {
       )
         throw new WorldError("Choose a legendary element and 0–168 hours.");
       if (!hours) {
-        await pool.query("DELETE FROM ns_world_events WHERE element=$1", [
-          element,
-        ]);
-        return null;
+        return transaction(pool, async (c) => {
+          await c.query("DELETE FROM ns_world_events WHERE element=$1", [
+            element,
+          ]);
+          if (element === "dragon")
+            await c.query(
+              "UPDATE ns_raids SET status='expired' WHERE status='active'",
+            );
+          return null;
+        });
       }
-      return (
-        await pool.query(
-          "INSERT INTO ns_world_events(element,ends_at) VALUES ($1,now()+$2*interval '1 hour') ON CONFLICT(element) DO UPDATE SET ends_at=EXCLUDED.ends_at RETURNING ends_at",
-          [element, hours],
-        )
-      ).rows[0].ends_at;
+      return transaction(pool, async (c) => {
+        const end = (
+          await c.query(
+            "INSERT INTO ns_world_events(element,ends_at) VALUES ($1,now()+$2*interval '1 hour') ON CONFLICT(element) DO UPDATE SET ends_at=EXCLUDED.ends_at RETURNING ends_at",
+            [element, hours],
+          )
+        ).rows[0].ends_at;
+        if (element === "dragon")
+          await c.query(
+            "UPDATE ns_raids SET expires_at=LEAST(expires_at,$1) WHERE status='active'",
+            [end],
+          );
+        return end;
+      });
     },
     async challenge(id, element) {
       if (!Object.hasOwn(allRegions, element))

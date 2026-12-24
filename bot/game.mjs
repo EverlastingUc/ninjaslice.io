@@ -1,3 +1,4 @@
+import { advanceEnemyAI } from "./enemy-ai.mjs";
 import { levelInfo } from "./progression.mjs";
 import { enemyDamage } from "./encounters.mjs";
 import { randomInt } from "node:crypto";
@@ -96,6 +97,12 @@ function wildRetaliation(s, roll, evadeRoll) {
   if (s.order?.slowGuard[1]) {
     raw = Math.ceil(raw * 0.75);
     s.order.slowGuard[1] = false;
+  }
+  if (s.enemyAI?.version === 1) {
+    const result = advanceEnemyAI(s, raw);
+    if (result.intent !== "strike")
+      return burn + " Enemy " + result.intent + " prepared.";
+    raw = result.damage;
   }
   const damage = receiveHit(s, 0, raw, evadeRoll);
   return (

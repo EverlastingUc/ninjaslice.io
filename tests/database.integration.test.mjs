@@ -1,3 +1,6 @@
+import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { createRaidStore } from "../bot/raid-store.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -100,6 +103,7 @@ test(
         "012_farm_and_reward_receipts.sql",
         "013_world_and_rituals.sql",
         "014_legendary_elements.sql",
+        "015_cooperative_raids.sql",
       ]) {
         await pool.query(
           await readFile(
@@ -500,6 +504,178 @@ test(
         if (oldAdmin === undefined) delete process.env.NINJA_EVENT_ADMIN_ID;
         else process.env.NINJA_EVENT_ADMIN_ID = oldAdmin;
       }
+      const raid = createRaidStore(pool);
+      const previousAdmin = process.env.NINJA_EVENT_ADMIN_ID;
+      process.env.NINJA_EVENT_ADMIN_ID = "999";
+      try {
+        await world.event("999", "dragon", 1);
+        const active = await raid.open("guild1", "999");
+        await assert.rejects(
+          () => raid.open("guild1", "999"),
+          /already active/,
+        );
+        await assert.rejects(
+          () => raid.join("other", active.id, "993"),
+          /not found/,
+        );
+        await raid.join("guild1", active.id, "993");
+        await assert.rejects(() => store.begin("993"), /active raid/);
+        const first = await raid.act(
+          "guild1",
+          active.id,
+          "993",
+          "heavy",
+          "12345",
+        );
+        assert.equal(first.raid.hp, 96500);
+        const replay = await raid.act(
+          "guild1",
+          active.id,
+          "993",
+          "heavy",
+          "12345",
+        );
+        assert.equal(replay.replay, true);
+        await assert.rejects(
+          () => raid.act("guild1", active.id, "993", "strike", "12346"),
+          /cooldown/,
+        );
+        await pool.query("UPDATE ns_raids SET hp=100 WHERE id=$1", [active.id]);
+        await pool.query(
+          "UPDATE ns_raid_members SET next_action_at=now()-interval '1 second' WHERE raid_id=$1",
+          [active.id],
+        );
+        const final = await Promise.allSettled([
+          raid.act("guild1", active.id, "993", "strike", "12347"),
+          raid.act("guild1", active.id, "993", "strike", "12348"),
+        ]);
+        assert.equal(final.filter((x) => x.status === "fulfilled").length, 1);
+        const claims = await Promise.all([
+          raid.claim("guild1", active.id, "993"),
+          raid.claim("guild1", active.id, "993"),
+        ]);
+        assert.equal(claims.filter((x) => !x.alreadyClaimed).length, 1);
+        // Independent store instances share the same authoritative database.
+        const otherWorker = createRaidStore(pool);
+        await pool.query(
+          "INSERT INTO ns_players(discord_id,village,guide,fighter) SELECT '888888' || n,'aquamarine','Aiko','Ren' FROM generate_series(1,51) n",
+        );
+        await pool.query(
+          "INSERT INTO ns_rankings(discord_id,rating,matches) SELECT '888888' || n,100000,5 FROM generate_series(1,51) n",
+        );
+        const ritualItems = [
+          ...worldElements.map(relic),
+          "fairy_relic",
+          "dark_relic",
+          "dragons_tooth",
+          "samurai_sword",
+        ];
+        await pool.query(
+          "INSERT INTO ns_inventory(discord_id,item_id,quantity) SELECT '888888' || n,item,1 FROM generate_series(1,51) n CROSS JOIN unnest($1::text[]) item",
+          [ritualItems],
+        );
+        const multi = await raid.open("guild2", "999");
+        const joins = await Promise.allSettled(
+          Array.from({ length: 51 }, (_, i) =>
+            (i % 2 ? raid : otherWorker).join(
+              "guild2",
+              multi.id,
+              "888888" + (i + 1),
+            ),
+          ),
+        );
+        assert.equal(joins.filter((x) => x.status === "fulfilled").length, 50);
+        const ids = (
+          await pool.query(
+            "SELECT discord_id FROM ns_raid_members WHERE raid_id=$1 ORDER BY discord_id",
+            [multi.id],
+          )
+        ).rows.map((x) => x.discord_id);
+        const hits = await Promise.all(
+          ids.map((id, i) =>
+            (i % 2 ? raid : otherWorker).act(
+              "guild2",
+              multi.id,
+              id,
+              "strike",
+              String(20000 + i),
+            ),
+          ),
+        );
+        assert.equal(
+          hits.reduce((sum, x) => sum + x.damage, 0),
+          90000,
+        );
+        assert.equal((await raid.latest("guild2")).hp, 10000);
+        await pool.query(
+          "UPDATE ns_raid_members SET next_action_at=now()-interval '1 second' WHERE raid_id=$1",
+          [multi.id],
+        );
+        const duplicated = await Promise.all([
+          raid.act("guild2", multi.id, ids[0], "strike", "30000"),
+          otherWorker.act("guild2", multi.id, ids[0], "strike", "30000"),
+        ]);
+        assert.equal(duplicated.filter((x) => x.replay).length, 1);
+        await raid.leave("guild2", multi.id, ids[1]);
+        await assert.rejects(
+          () => raid.join("guild2", multi.id, ids[1]),
+          /rejoin/,
+        );
+        await pool.query(
+          "UPDATE ns_raid_members SET next_action_at=now()-interval '1 second' WHERE raid_id=$1",
+          [multi.id],
+        );
+        const finish = await Promise.allSettled(
+          ids
+            .slice(2, 10)
+            .map((id, i) =>
+              raid.act("guild2", multi.id, id, "strike", String(31000 + i)),
+            ),
+        );
+        assert.equal(finish.filter((x) => x.status === "fulfilled").length, 5);
+        assert.equal((await raid.latest("guild2")).status, "won");
+        const closing = await raid.open("guild3", "999");
+        await world.event("999", "dragon", 0);
+        assert.equal((await raid.latest("guild3")).status, "expired");
+        await assert.rejects(
+          () => raid.join("guild3", closing.id, ids[0]),
+          /closed/,
+        );
+        await store.setup("123456789", "aquamarine", "Aiko", "Ren");
+        const resumed = await store.begin("123456789");
+        assert.equal((await store.resume("123456789")).id, resumed.id);
+      } finally {
+        if (previousAdmin === undefined)
+          delete process.env.NINJA_EVENT_ADMIN_ID;
+        else process.env.NINJA_EVENT_ADMIN_ID = previousAdmin;
+      }
+      const auditUrl = new URL(process.env.PG_TEST_DATABASE_URL);
+      auditUrl.searchParams.set("options", "-c search_path=" + schema);
+      const audit = await new Promise((resolve, reject) => {
+        execFile(
+          process.execPath,
+          [
+            fileURLToPath(
+              new URL("../scripts/economy-audit.mjs", import.meta.url),
+            ),
+          ],
+          { env: { ...process.env, DATABASE_URL: auditUrl.toString() } },
+          (error, stdout, stderr) => {
+            if (error && error.code !== 1)
+              reject(new Error(stderr || error.message));
+            else {
+              try {
+                resolve(JSON.parse(stdout));
+              } catch (e) {
+                reject(e);
+              }
+            }
+          },
+        );
+      });
+      assert.ok(Array.isArray(audit.balanceMismatches));
+      assert.ok(Array.isArray(audit.duplicateRewards));
+      assert.ok(Array.isArray(audit.coordinatedWinCyclesForReview));
       const privacy = createPrivacyStore(pool);
       const data = await privacy.exportData("111");
       assert.equal(data.profile.discord_id, "111");

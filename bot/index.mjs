@@ -1,3 +1,5 @@
+import { createRaidStore, RaidError } from "./raid-store.mjs";
+import { raidMessage } from "./raid-discord.mjs";
 import { createWorldStore, WorldError } from "./world-store.mjs";
 import {
   fangFile,
@@ -65,6 +67,7 @@ const companionStore = createCompanionStore(pool);
 const privacyStore = createPrivacyStore(pool);
 const farmStore = createFarmStore(pool);
 const worldStore = createWorldStore(pool);
+const raidStore = createRaidStore(pool);
 const insights = createInsights(pool);
 const commandGuard = createCommandGuard(pool);
 const telemetry = createTelemetry();
@@ -338,6 +341,7 @@ const publicErrors = new Set([
   "Element is locked.",
   "Create a NinjaSlice profile with /start first.",
   "Choose another player.",
+  "Leave your active raid first.",
   "A player already has an active or pending battle.",
   "This invitation is unavailable.",
   "This battle is unavailable.",
@@ -359,7 +363,7 @@ const publicErrors = new Set([
   "Finish or abandon your guardian battle first.",
 ]);
 function safeError(e) {
-  if (e instanceof WorldError) return e.message;
+  if (e instanceof WorldError || e instanceof RaidError) return e.message;
   if (publicErrors.has(e?.message)) return e.message;
   console.error(
     "NinjaSlice interaction failed:",
@@ -397,11 +401,18 @@ client.once(Events.ClientReady, (c) => {
   health.ready = true;
   console.log("NinjaSlice connected as " + c.user.tag);
   const sweep = () =>
-    rankedStore
-      .settleExpired()
-      .catch((e) =>
-        console.error("Ranked settlement failed:", e?.code ?? e?.name),
-      );
+    Promise.all([
+      rankedStore
+        .settleExpired()
+        .catch((e) =>
+          console.error("Ranked settlement failed:", e?.code ?? e?.name),
+        ),
+      raidStore
+        .sweep()
+        .catch((e) =>
+          console.error("Raid cleanup failed:", e?.code ?? e?.name),
+        ),
+    ]);
   void sweep();
   rankedTimer = setInterval(sweep, 30000);
   rankedTimer.unref();
@@ -438,7 +449,43 @@ client.on(Events.InteractionCreate, async (i) => {
       await i.deferReply(
         ["privacy", "settings", "farm"].includes(name) ? privateReply : {},
       );
-      if (name === "fang") {
+      if (name === "raid") {
+        if (!i.guildId) throw new RaidError("Use raids in a server.");
+        const action = i.options.getSubcommand();
+        if (action === "open") {
+          await raidStore.open(i.guildId, id);
+          await i.editReply(raidMessage(await raidStore.latest(i.guildId)));
+        } else if (action === "status") {
+          await i.editReply(raidMessage(await raidStore.latest(i.guildId)));
+        } else {
+          const latest = await raidStore.latest(i.guildId);
+          const raidId =
+            action === "claim"
+              ? (i.options.getString("id") ?? latest?.id)
+              : latest?.id;
+          if (!raidId) throw new RaidError("No raid found in this server.");
+          if (action === "join") {
+            await raidStore.join(i.guildId, raidId, id);
+            await i.editReply(
+              "Joined raid. Use the action buttons on the raid status.",
+            );
+          } else if (action === "leave") {
+            await raidStore.leave(i.guildId, raidId, id);
+            await i.editReply("Left the raid.");
+          } else if (action === "claim") {
+            const reward = await raidStore.claim(i.guildId, raidId, id);
+            await i.editReply(
+              reward.alreadyClaimed
+                ? "Raid reward already claimed."
+                : "Claimed " +
+                    reward.xp +
+                    " XP and " +
+                    reward.coins +
+                    " coins.",
+            );
+          }
+        }
+      } else if (name === "fang") {
         await i.editReply(fangMessage(i.options.getString("element", true)));
       } else if (name === "world") {
         const action = i.options.getSubcommand();
@@ -1100,6 +1147,15 @@ client.on(Events.InteractionCreate, async (i) => {
                 (name === "daily" ? " +3 Element Shards." : "")
             : "Already claimed for this UTC period.",
         );
+      } else if (name === "battle-resume") {
+        const b = await store.resume(id);
+        await i.editReply(
+          b
+            ? b.status === "pending"
+              ? invitation(b)
+              : battleMessage(b)
+            : "No active battle found.",
+        );
       } else if (name === "wild") {
         await i.editReply(battleMessage(await store.begin(id)));
       } else if (name === "battle") {
@@ -1110,6 +1166,30 @@ client.on(Events.InteractionCreate, async (i) => {
       return;
     }
     const parts = i.customId.split(":");
+    if (parts[1] === "r" && i.isButton()) {
+      await i.deferReply(privateReply);
+      if (!i.guildId) throw new RaidError("Use raids in a server.");
+      const result = await raidStore.act(
+        i.guildId,
+        parts[2],
+        i.user.id,
+        parts[3],
+        i.id,
+      );
+      await i.editReply(
+        "Dealt " +
+          result.damage +
+          " damage. Received " +
+          result.received +
+          ". HP " +
+          result.member.hp +
+          "/100. Boss HP " +
+          result.raid.hp +
+          "/100000." +
+          (result.raid.status === "won" ? " Raid won. Use /raid claim." : ""),
+      );
+      return;
+    }
     if (parts[1] === "s" && parts[2] !== i.user.id) {
       await i.reply({
         ...privateReply,

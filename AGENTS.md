@@ -304,3 +304,11 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Added world travel, gathering, guardian battles, forging, legendary event controls and pet equipment. Migrations 013 and 014 add persistence.
 - User-supplied Fang artwork lives in bot/assets/fangs. New battles use level-gated elemental moves.
 - Standard checks and a disposable PostgreSQL integration test cover the ritual. Live Discord rendering requires a bot restart and command registration.
+
+### Cooperative raids and recovery
+
+- Migration 015 adds persistent shared raids, action receipts and enrollment receipts. Raid rules are in bot/raid-rules.mjs and persistence is in bot/raid-store.mjs.
+- The event owner opens raids in a server. The cooperative raid is separate from the solo Dragon ritual.
+- Use /battle-resume for unexpired regular battles. Wild encounters persist telegraphed enemy intent.
+- Run npm run check and PostgreSQL integration tests. The integration test exercises 50 concurrent participants across independent store instances.
+- See docs/COOPERATIVE_RAIDS.md for setup, limitations, simulation and read-only economy audits.

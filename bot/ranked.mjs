@@ -1,3 +1,4 @@
+import { hasActiveRaid } from "./raid-access.mjs";
 import { enableMoves } from "./moves.mjs";
 import { randomUUID } from "node:crypto";
 import {
@@ -20,6 +21,7 @@ async function queueLock(c) {
   await c.query("SELECT id FROM ns_rank_queue_lock WHERE id=1 FOR UPDATE");
 }
 async function busy(c, ids) {
+  if (await hasActiveRaid(c, ids)) return true;
   if (
     (
       await c.query(
