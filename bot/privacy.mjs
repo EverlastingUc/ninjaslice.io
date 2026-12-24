@@ -35,6 +35,30 @@ export function createPrivacyStore(pool) {
             ])
           ).rows;
         }
+        data.farm = (
+          await c.query(
+            "SELECT slot,crop,ready_at FROM ns_farm_plots WHERE discord_id=$1",
+            [id],
+          )
+        ).rows;
+        data.rewardReceipts = (
+          await c.query(
+            "SELECT reward_key,created_at FROM ns_reward_receipts WHERE discord_id=$1",
+            [id],
+          )
+        ).rows;
+        data.farmCooldowns = (
+          await c.query(
+            "SELECT slot,ready_at FROM ns_farm_cooldowns WHERE discord_id=$1",
+            [id],
+          )
+        ).rows;
+        data.accountCooldown = (
+          await c.query(
+            "SELECT reset_at,ranked_after FROM ns_account_cooldowns WHERE discord_id=$1",
+            [id],
+          )
+        ).rows;
         data.battles = (
           await c.query(
             "SELECT id,status,state,created_at FROM ns_battles WHERE p1=$1 OR p2=$1 ORDER BY created_at DESC",
@@ -42,6 +66,40 @@ export function createPrivacyStore(pool) {
           )
         ).rows;
         return data;
+      });
+    },
+    async resetProgress(id, confirmation) {
+      if (confirmation !== "RESET")
+        throw new Error("Type RESET to confirm the progress reset.");
+      return transaction(pool, async (c) => {
+        await lockPlayers(c, [id]);
+        const active = await c.query(
+          "SELECT 1 FROM ns_battles WHERE (p1=$1 OR p2=$1) AND status IN ('active','pending') AND (expires_at>now() OR state->>'mode'='ranked') LIMIT 1",
+          [id],
+        );
+        if (active.rowCount) throw new Error("Finish active battles first.");
+        const cooldown = await c.query(
+          "SELECT 1 FROM ns_account_cooldowns WHERE discord_id=$1 AND reset_at>now()-interval '30 days'",
+          [id],
+        );
+        if (cooldown.rowCount)
+          throw new Error("Progress can be reset once every 30 days.");
+        await c.query(
+          "INSERT INTO ns_account_cooldowns(discord_id,reset_at,ranked_after) VALUES ($1,now(),now()) ON CONFLICT(discord_id) DO UPDATE SET reset_at=now()",
+          [id],
+        );
+        await c.query(
+          "INSERT INTO ns_ledger(discord_id,xp_delta,coin_delta,reason) SELECT discord_id,-xp,-coins,'progress_reset' FROM ns_players WHERE discord_id=$1",
+          [id],
+        );
+        await c.query(
+          "UPDATE ns_players SET xp=0,coins=0 WHERE discord_id=$1",
+          [id],
+        );
+        await c.query("DELETE FROM ns_inventory WHERE discord_id=$1", [id]);
+        await c.query("DELETE FROM ns_farm_plots WHERE discord_id=$1", [id]);
+        await c.query("DELETE FROM ns_rank_queue WHERE discord_id=$1", [id]);
+        return true;
       });
     },
     async deleteAccount(id, confirmed) {
@@ -62,6 +120,11 @@ export function createPrivacyStore(pool) {
           [id],
         );
         await c.query("DELETE FROM ns_battles WHERE p1=$1 OR p2=$1", [id]);
+        await c.query("DELETE FROM ns_farm_plots WHERE discord_id=$1", [id]);
+        await c.query(
+          "INSERT INTO ns_account_cooldowns(discord_id,reset_at,ranked_after) VALUES ($1,now(),now()+interval '30 days') ON CONFLICT(discord_id) DO UPDATE SET ranked_after=GREATEST(ns_account_cooldowns.ranked_after,EXCLUDED.ranked_after)",
+          [id],
+        );
         for (const table of ownedTables)
           await c.query("DELETE FROM " + table + " WHERE discord_id=$1", [id]);
         await c.query("DELETE FROM ns_moderation_audit WHERE actor_id=$1", [
