@@ -277,3 +277,9 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Added an eight-theme profile card, optional original PNG asset slots and background customization. The heading is NinjaSlice.
 - Added eight elements, shard-funded unlocks and shard rewards for wild wins and daily claims. Migration 011 extends database constraints.
 - npm run check passed against disposable PostgreSQL with 81 tests. Live Discord rendering remains unverified.
+
+### Native battle embeds
+
+- Removed the battle PNG renderer and attachment. Battles now use native embeds with the existing controls.
+- Preserved the profile card and documented future item artwork filenames.
+- npm run check passed with 76 tests and 4 PostgreSQL tests skipped.

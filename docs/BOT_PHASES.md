@@ -68,3 +68,12 @@ The renderer uses original procedural artwork and needs no image service. Names 
 - Wild wins award 1 shard and /daily awards 3. Shards are recorded in inventory and item events. /element equip selects an unlocked element.
 - Ice, Rock, Flying and Steel now have trials and level-gated move sets alongside Water, Grass, Fire and Electric.
 - Migration 011 extends element constraints and stores the selected background. Back up before migrating.
+
+## Battle presentation update
+
+Battle PNGs have been removed. Wild and duel battles display their status
+and action log in a native Discord embed with the existing buttons.
+The customizable profile PNG remains available.
+
+Item artwork filenames and dimensions are listed in bot/assets/items/README.md.
+Item images are not attached to messages yet.

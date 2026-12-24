@@ -6,13 +6,13 @@ import {
   ButtonStyle,
   Client,
   Events,
-  EmbedBuilder,
   GatewayIntentBits,
   StringSelectMenuBuilder,
   MessageFlags,
   PermissionFlagsBits,
 } from "discord.js";
-import { renderBattle, renderProfileCard } from "./battle-art.mjs";
+import { renderProfileCard } from "./battle-art.mjs";
+import { buildBattleEmbed } from "./battle-embed.mjs";
 import { buildProfileEmbed } from "./profile-embed.mjs";
 import { createTelemetry } from "./telemetry.mjs";
 import { createInsights, pageNumber } from "./insights.mjs";
@@ -199,8 +199,7 @@ function battleMessage(b) {
     content: null,
     components,
     attachments: [],
-    embeds: [new EmbedBuilder().setImage("attachment://battle.png")],
-    files: [new AttachmentBuilder(renderBattle(b), { name: "battle.png" })],
+    embeds: [buildBattleEmbed(b)],
     allowedMentions: noMentions,
   };
 }
