@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { createWorldStore } from "../bot/world-store.mjs";
+import {
+  elements as worldElements,
+  regions,
+  relic,
+} from "../bot/world-data.mjs";
 import { createFarmStore } from "../bot/farm.mjs";
 import { createStore } from "../bot/db.mjs";
 import { createPracticeStore } from "../bot/practice.mjs";
@@ -92,6 +98,8 @@ test(
         "010_progression_curve.sql",
         "011_element_shards_and_backgrounds.sql",
         "012_farm_and_reward_receipts.sql",
+        "013_world_and_rituals.sql",
+        "014_legendary_elements.sql",
       ]) {
         await pool.query(
           await readFile(
@@ -197,10 +205,10 @@ test(
         moveBattle.id,
         "783",
         0,
-        "water_tidal_edge",
+        "water_ritual_fang",
       );
       await assert.rejects(
-        () => store.act(moveBattle.id, "783", 1, "water_tidal_edge"),
+        () => store.act(moveBattle.id, "783", 1, "water_ritual_fang"),
         /cooldown/,
       );
       await assert.rejects(
@@ -215,11 +223,11 @@ test(
       ]);
       let ordered = await store.begin("784", "785");
       ordered = await store.respond(ordered.id, "785", true);
-      ordered = await store.act(ordered.id, "784", 0, "fire_flare_step");
+      ordered = await store.act(ordered.id, "784", 0, "fire_ritual_slash");
       ordered = await store.act(ordered.id, "785", 1, "focus");
       assert.equal(ordered.state.order.round, 2);
-      assert.equal(ordered.state.turn, 0);
-      await assert.rejects(() => store.act(ordered.id, "785", 2, "attack"));
+      assert.equal(ordered.state.turn, 1);
+      await assert.rejects(() => store.act(ordered.id, "784", 2, "attack"));
       const quests = createQuestStore(pool);
       await store.setup("111", "aquamarine", "Aiko", "Ren");
       await store.setup("222", "flamecrest", "Mira", "Kai");
@@ -410,6 +418,88 @@ test(
         () => createRankedStore(pool).join("992"),
         /cooldown/,
       );
+      const world = createWorldStore(pool);
+      await store.setup("993", "aquamarine", "Aiko", "Ren");
+      await pool.query(
+        "INSERT INTO ns_rankings(discord_id,rating,matches) VALUES ('993',100000,5)",
+      );
+      const oldAdmin = process.env.NINJA_EVENT_ADMIN_ID;
+      process.env.NINJA_EVENT_ADMIN_ID = "999";
+      try {
+        await assert.rejects(() => world.event("111", "dragon", 1), /owner/);
+        await assert.rejects(
+          () => world.travel("993", "fairy_fairy_sanctuary"),
+          /closed/,
+        );
+        await world.event("999", "fairy", 1);
+        await world.event("999", "dark", 1);
+        await world.event("999", "dragon", 1);
+        await world.travel("993", "dragon_ruins_old_temple");
+        assert.equal(await world.gather("993"), "dragons_tooth");
+        await assert.rejects(() => world.gather("993"));
+        await pool.query(
+          "INSERT INTO ns_inventory(discord_id,item_id,quantity) VALUES ('993','stone_ore',2),('993','steel_ore',1),('993','ember_core',1),('993','tide_crystal',1)",
+        );
+        for (const [place, step] of [
+          ["dragon_ruins_ember_brazier", "smelt"],
+          ["dragon_ruins_iron_forge", "shape"],
+          ["dragon_ruins_healing_falls", "quench"],
+          ["dragon_ruins_iron_forge", "finish"],
+        ]) {
+          await world.travel("993", place);
+          await world.craft("993", step);
+        }
+        for (const e of worldElements) {
+          await world.travel(
+            "993",
+            e + "_" + regions[e].places[2].toLowerCase().replaceAll(" ", "_"),
+          );
+          await world.challenge("993", e);
+          let b;
+          for (let t = 0; t < 3; t++) {
+            b = await world.act("993", t, "strike");
+            if (b.finished) break;
+          }
+          assert.equal(b.state.enemyHp, 0);
+        }
+        await world.travel("993", "fairy_fairy_sanctuary");
+        await world.challenge("993", "fairy");
+        for (let t = 0; t < 2; t++) await world.act("993", t, "sword");
+        await world.travel("993", "dark_eclipse_sanctum");
+        await world.challenge("993", "dark");
+        for (let t = 0; t < 2; t++) await world.act("993", t, "sword");
+        await pool.query(
+          "INSERT INTO ns_inventory(discord_id,item_id,quantity) VALUES ('993','field_tonic',5),('993','focus_draught',2)",
+        );
+        await world.travel("993", "dragon_ruins_dragon_shrine");
+        await world.challenge("993", "dragon");
+        await assert.rejects(() => store.begin("993"), /guardian battle/);
+        let b;
+        for (let t = 0; t < 30; t++) {
+          const s = (await world.status("993")).state;
+          const action =
+            s.hp <= 500 ? "tonic" : s.energy < 15 ? "draught" : "sword";
+          b = await world.act("993", t, action);
+          if (b.finished) break;
+        }
+        assert.equal(b.state.enemyHp, 0);
+        assert.equal(await world.pet("993", true), true);
+        assert.equal(await elements.equip("993", "dragon"), "dragon");
+        assert.equal((await elements.status("993")).equipped, "dragon");
+        await assert.rejects(() => world.act("993", 0, "sword"), /stale/);
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT count(*)::int AS n FROM ns_inventory WHERE discord_id='993' AND item_id=$1",
+              [relic("water")],
+            )
+          ).rows[0].n,
+          1,
+        );
+      } finally {
+        if (oldAdmin === undefined) delete process.env.NINJA_EVENT_ADMIN_ID;
+        else process.env.NINJA_EVENT_ADMIN_ID = oldAdmin;
+      }
       const privacy = createPrivacyStore(pool);
       const data = await privacy.exportData("111");
       assert.equal(data.profile.discord_id, "111");

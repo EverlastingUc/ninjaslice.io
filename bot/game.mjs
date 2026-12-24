@@ -138,6 +138,8 @@ export function resolveTurn(
     next.version++;
     return next;
   }
+  delete next.lastFangElement;
+  if (move?.id.endsWith("_ritual_fang")) next.lastFangElement = move.element;
   if (move) {
     next.energy[actor] -= move.cost;
     const marks = next.moveState.marks[target];
@@ -198,9 +200,18 @@ export function resolveTurn(
     } else if (
       landed &&
       next.hp[target] > 0 &&
-      ["wet", "charged", "thorn", "frost", "stone", "wind", "steel"].includes(
-        move.effect,
-      )
+      [
+        "wet",
+        "charged",
+        "thorn",
+        "frost",
+        "stone",
+        "wind",
+        "steel",
+        "fairy",
+        "dark",
+        "dragon",
+      ].includes(move.effect)
     ) {
       marks[move.effect] = 2;
       next.log += " " + move.effect + " applied.";

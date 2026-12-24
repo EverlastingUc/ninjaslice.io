@@ -1,3 +1,4 @@
+import { allRegions, legendary, recipes } from "./world-data.mjs";
 import { profileBackgrounds } from "./profile-backgrounds.mjs";
 import { profileTitles, profileColors } from "./profile-style.mjs";
 import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
@@ -7,6 +8,118 @@ import { trials } from "./elements.mjs";
 import { quests } from "./quests.mjs";
 import { shopItems, MAX_PURCHASE } from "./shop.mjs";
 export const commands = [
+  new SlashCommandBuilder()
+    .setName("fang")
+    .setDescription("View an elemental Fang artwork")
+    .addStringOption((o) =>
+      o
+        .setName("element")
+        .setDescription("Fang element")
+        .setRequired(true)
+        .addChoices(
+          ...Object.keys(allRegions).map((e) => ({ name: e, value: e })),
+        ),
+    ),
+  new SlashCommandBuilder()
+    .setName("world")
+    .setDescription("Explore regions and challenge guardians")
+    .addSubcommand((s) =>
+      s
+        .setName("map")
+        .setDescription("List regions or show their locations")
+        .addStringOption((o) =>
+          o
+            .setName("region")
+            .setDescription("Region to inspect")
+            .addChoices(
+              ...Object.entries(allRegions).map(([id, r]) => ({
+                name: r.name,
+                value: id,
+              })),
+            ),
+        ),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("travel")
+        .setDescription("Travel to a location ID from the map")
+        .addStringOption((o) =>
+          o
+            .setName("place")
+            .setDescription("Location ID from /world map")
+            .setRequired(true)
+            .setMaxLength(80),
+        ),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("gather")
+        .setDescription("Gather material at your current location"),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("forge")
+        .setDescription("Forge a sword at the required Dragon Ruins location")
+        .addStringOption((o) =>
+          o
+            .setName("step")
+            .setDescription("Forging step")
+            .setRequired(true)
+            .addChoices(
+              ...Object.keys(recipes).map((e) => ({ name: e, value: e })),
+            ),
+        ),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("challenge")
+        .setDescription("Challenge a guardian at its sanctuary")
+        .addStringOption((o) =>
+          o
+            .setName("element")
+            .setDescription("Guardian element")
+            .setRequired(true)
+            .addChoices(
+              ...Object.keys(allRegions).map((e) => ({ name: e, value: e })),
+            ),
+        ),
+    )
+    .addSubcommand((s) =>
+      s.setName("battle").setDescription("Resume your guardian battle"),
+    )
+    .addSubcommand((s) =>
+      s.setName("abandon").setDescription("Abandon your guardian battle"),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("pet")
+        .setDescription("View or equip your Mythical Dragon")
+        .addBooleanOption((o) =>
+          o.setName("equipped").setDescription("Equip or unequip the dragon"),
+        ),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("event")
+        .setDescription("Event owner only: open or close a legendary event")
+        .addStringOption((o) =>
+          o
+            .setName("element")
+            .setDescription("Event")
+            .setRequired(true)
+            .addChoices(
+              ...Object.keys(legendary).map((e) => ({ name: e, value: e })),
+            ),
+        )
+        .addIntegerOption((o) =>
+          o
+            .setName("hours")
+            .setDescription("Duration, 0 to close")
+            .setRequired(true)
+            .setMinValue(0)
+            .setMaxValue(168),
+        ),
+    ),
   new SlashCommandBuilder()
     .setName("stats")
     .setDescription("View your battle statistics"),
@@ -166,7 +279,10 @@ export const commands = [
             .setName("element")
             .setDescription("Element to equip")
             .setRequired(true)
-            .addChoices(...trials.map((t) => ({ name: t.id, value: t.id }))),
+            .addChoices(
+              ...trials.map((t) => ({ name: t.id, value: t.id })),
+              ...Object.keys(legendary).map((e) => ({ name: e, value: e })),
+            ),
         ),
     )
     .addSubcommand((s) =>

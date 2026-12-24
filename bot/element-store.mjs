@@ -1,3 +1,4 @@
+import { legendary } from "./world-data.mjs";
 import { changeShards, shardBalance } from "./element-shards.mjs";
 import { advanceQuests } from "./quests.mjs";
 import { randomUUID } from "node:crypto";
@@ -133,7 +134,8 @@ export function createElementStore(pool) {
       });
     },
     async equip(id, element) {
-      if (!elementId(element)) throw new Error("Unknown element.");
+      if (!elementId(element) && !Object.hasOwn(legendary, element))
+        throw new Error("Unknown element.");
       return transaction(pool, async (c) => {
         await lockPlayers(c, [id]);
         const p = await player(c, id);

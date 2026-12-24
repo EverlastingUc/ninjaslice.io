@@ -297,3 +297,10 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Added a confirmed progress reset that preserves rank, village, unlocks and claims. Deletion retains minimal reward receipts and cooldowns to limit repeat claims.
 - Added migration 012 and PostgreSQL concurrency checks. Live Discord registration and rendering remain to be verified on the user's PC.
 - Dark Underworld is a proposed name. Legendary events and Dragon's Tooth encounters remain design work.
+
+### World exploration and Mythical Dragon
+
+- World definitions and recipes live in bot/world-data.mjs. See docs/WORLD_GUIDE.md for locations, items, forging and event instructions.
+- Added world travel, gathering, guardian battles, forging, legendary event controls and pet equipment. Migrations 013 and 014 add persistence.
+- User-supplied Fang artwork lives in bot/assets/fangs. New battles use level-gated elemental moves.
+- Standard checks and a disposable PostgreSQL integration test cover the ritual. Live Discord rendering requires a bot restart and command registration.

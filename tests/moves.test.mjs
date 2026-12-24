@@ -10,12 +10,14 @@ import {
   describeMove,
 } from "../bot/moves.mjs";
 
-const battle = (element, kind = "duel") =>
-  enableMoves({
+const battle = (element, kind = "duel") => ({
+  ...enableMoves({
     ...newBattle(kind),
     elements: [element, "water"],
     levels: [15, 15],
-  });
+  }),
+  moveVersion: 3,
+});
 const act = (s, action) => resolveTurn(s, action, () => 0);
 const passOpponent = (s) => {
   while (s.turn === 1) s = act(s, "focus");

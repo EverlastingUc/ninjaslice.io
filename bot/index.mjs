@@ -1,3 +1,10 @@
+import { createWorldStore, WorldError } from "./world-store.mjs";
+import {
+  fangFile,
+  fangMessage,
+  guardianMessage,
+  worldMap,
+} from "./world-discord.mjs";
 import { setInterval, clearInterval } from "node:timers";
 import {
   ActionRowBuilder,
@@ -57,6 +64,7 @@ const practiceStore = createPracticeStore(pool);
 const companionStore = createCompanionStore(pool);
 const privacyStore = createPrivacyStore(pool);
 const farmStore = createFarmStore(pool);
+const worldStore = createWorldStore(pool);
 const insights = createInsights(pool);
 const commandGuard = createCommandGuard(pool);
 const telemetry = createTelemetry();
@@ -187,10 +195,10 @@ function battleMessage(b) {
       s.moveVersion,
       s.levels?.[actor] ?? 1,
     );
-    if (choices.length)
+    for (let offset = 0; offset < choices.length; offset += 5)
       components.push(
         row(
-          ...choices.map((move) => {
+          ...choices.slice(offset, offset + 5).map((move) => {
             const cooldown = moveCooldown(s, actor, move.id);
             const moveButton = button(
               move.name + (cooldown ? " (" + cooldown + ")" : ""),
@@ -203,11 +211,15 @@ function battleMessage(b) {
         ),
       );
   }
+  const embed = buildBattleEmbed(b);
+  const files = s.lastFangElement ? [fangFile(s.lastFangElement)] : [];
+  if (files.length) embed.setThumbnail("attachment://fang.webp");
   return {
     content: null,
     components,
     attachments: [],
-    embeds: [buildBattleEmbed(b)],
+    files,
+    embeds: [embed],
     allowedMentions: noMentions,
   };
 }
@@ -344,8 +356,10 @@ const publicErrors = new Set([
   "You do not own this item.",
   "HP is already full.",
   "Energy is already full.",
+  "Finish or abandon your guardian battle first.",
 ]);
 function safeError(e) {
+  if (e instanceof WorldError) return e.message;
   if (publicErrors.has(e?.message)) return e.message;
   console.error(
     "NinjaSlice interaction failed:",
@@ -424,7 +438,67 @@ client.on(Events.InteractionCreate, async (i) => {
       await i.deferReply(
         ["privacy", "settings", "farm"].includes(name) ? privateReply : {},
       );
-      if (name === "stats" || name === "achievements") {
+      if (name === "fang") {
+        await i.editReply(fangMessage(i.options.getString("element", true)));
+      } else if (name === "world") {
+        const action = i.options.getSubcommand();
+        if (action === "map")
+          await i.editReply(
+            worldMap(await worldStore.map(id), i.options.getString("region")),
+          );
+        else if (action === "travel") {
+          const p = await worldStore.travel(
+            id,
+            i.options.getString("place", true),
+          );
+          await i.editReply("Arrived at " + p.name + ".");
+        } else if (action === "gather") {
+          const item = await worldStore.gather(id);
+          await i.editReply("Collected " + items[item].name + ".");
+        } else if (action === "forge") {
+          const item = await worldStore.craft(
+            id,
+            i.options.getString("step", true),
+          );
+          await i.editReply("Crafted " + items[item].name + ".");
+        } else if (action === "event") {
+          const end = await worldStore.event(
+            id,
+            i.options.getString("element", true),
+            i.options.getInteger("hours", true),
+          );
+          await i.editReply(
+            end
+              ? "Event opened until " + new Date(end).toISOString()
+              : "Event closed.",
+          );
+        } else if (action === "challenge") {
+          const battle = await worldStore.challenge(
+            id,
+            i.options.getString("element", true),
+          );
+          await i.editReply(guardianMessage(id, battle));
+        } else if (action === "battle") {
+          const battle = await worldStore.status(id);
+          await i.editReply(
+            battle ? guardianMessage(id, battle) : "No active guardian battle.",
+          );
+        } else if (action === "abandon") {
+          await i.editReply(
+            (await worldStore.abandon(id))
+              ? "Guardian battle abandoned."
+              : "No active guardian battle.",
+          );
+        } else if (action === "pet") {
+          const equipped = await worldStore.pet(
+            id,
+            i.options.getBoolean("equipped"),
+          );
+          await i.editReply(
+            "Mythical Dragon · " + (equipped ? "Equipped" : "Not equipped"),
+          );
+        }
+      } else if (name === "stats" || name === "achievements") {
         const stats = await insights.stats(id);
         await i.editReply(
           name === "stats"
@@ -655,7 +729,7 @@ client.on(Events.InteractionCreate, async (i) => {
           "Equipped: " +
             withEmoji(s.equipped, s.equipped) +
             "\n" +
-            movesFor(s.equipped).map(describeMove).join("\n"),
+            movesFor(s.equipped, 4).map(describeMove).join("\n"),
         );
       } else if (name === "element") {
         const action = i.options.getSubcommand();
@@ -1077,6 +1151,15 @@ client.on(Events.InteractionCreate, async (i) => {
           components: [],
         });
       }
+    } else if (parts[1] === "w" && i.isButton()) {
+      if (parts[2] !== i.user.id)
+        throw new WorldError("This guardian battle belongs to another player.");
+      const battle = await worldStore.act(
+        i.user.id,
+        Number(parts[3]),
+        parts[4],
+      );
+      await i.editReply(guardianMessage(i.user.id, battle));
     } else if (parts[1] === "t" && i.isButton()) {
       await i.editReply(
         practiceMessage(

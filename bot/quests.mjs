@@ -1,4 +1,11 @@
+import { worldItems } from "./world-data.mjs";
 export const items = Object.freeze({
+  ...Object.fromEntries(
+    Object.entries(worldItems).map(([id, [name, description]]) => [
+      id,
+      { name, description },
+    ]),
+  ),
   element_shard: {
     name: "Element Shard",
     description: "Unlock additional elements.",

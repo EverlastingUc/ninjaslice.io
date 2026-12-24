@@ -150,6 +150,12 @@ export function createStore(pool) {
       if (p1 === p2) throw new Error("Choose another player.");
       return transaction(pool, async (c) => {
         await lockPlayers(c, p2 ? [p1, p2] : [p1]);
+        const guardian = await c.query(
+          "SELECT 1 FROM ns_guardian_battles WHERE discord_id=ANY($1::text[]) LIMIT 1",
+          [p2 ? [p1, p2] : [p1]],
+        );
+        if (guardian.rowCount)
+          throw new Error("Finish or abandon your guardian battle first.");
         const busy = await c.query(
           "SELECT id FROM ns_battles WHERE status IN ('pending','active') AND (expires_at > now() OR state->>'mode'='ranked') AND (p1=ANY($1::text[]) OR p2=ANY($1::text[])) LIMIT 1",
           [p2 ? [p1, p2] : [p1]],
@@ -190,6 +196,14 @@ export function createStore(pool) {
             )
           ).rows[0]?.name;
           applyCompanion(state, companion);
+          const pet = await c.query(
+            "SELECT equipped FROM ns_world_pets WHERE discord_id=$1",
+            [p1],
+          );
+          if (pet.rows[0]?.equipped) {
+            state.energy[0] = Math.min(35, state.energy[0] + 5);
+            state.dragonPet = true;
+          }
         }
         const elements = await equippedElements(c, p2 ? [p1, p2] : [p1]);
         state.elements = elements;

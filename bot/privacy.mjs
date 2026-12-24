@@ -1,3 +1,4 @@
+import { elements, relic } from "./world-data.mjs";
 import { lockPlayers, transaction } from "./db.mjs";
 const ownedTables = [
   "ns_command_limits",
@@ -35,6 +36,17 @@ export function createPrivacyStore(pool) {
             ])
           ).rows;
         }
+        for (const [key, table] of Object.entries({
+          worldPosition: "ns_world_position",
+          worldGather: "ns_world_gather",
+          guardian: "ns_guardian_battles",
+          worldPet: "ns_world_pets",
+        }))
+          data[key] = (
+            await c.query("SELECT * FROM " + table + " WHERE discord_id=$1", [
+              id,
+            ])
+          ).rows;
         data.farm = (
           await c.query(
             "SELECT slot,crop,ready_at FROM ns_farm_plots WHERE discord_id=$1",
@@ -78,6 +90,15 @@ export function createPrivacyStore(pool) {
           [id],
         );
         if (active.rowCount) throw new Error("Finish active battles first.");
+        if (
+          (
+            await c.query(
+              "SELECT 1 FROM ns_guardian_battles WHERE discord_id=$1",
+              [id],
+            )
+          ).rowCount
+        )
+          throw new Error("Finish or abandon your guardian battle first.");
         const cooldown = await c.query(
           "SELECT 1 FROM ns_account_cooldowns WHERE discord_id=$1 AND reset_at>now()-interval '30 days'",
           [id],
@@ -96,7 +117,20 @@ export function createPrivacyStore(pool) {
           "UPDATE ns_players SET xp=0,coins=0 WHERE discord_id=$1",
           [id],
         );
-        await c.query("DELETE FROM ns_inventory WHERE discord_id=$1", [id]);
+        await c.query(
+          "DELETE FROM ns_inventory WHERE discord_id=$1 AND NOT (item_id=ANY($2::text[]))",
+          [
+            id,
+            [
+              ...elements.map(relic),
+              "fairy_relic",
+              "dark_relic",
+              "dragons_tooth",
+              "samurai_sword",
+              "dragon_egg",
+            ],
+          ],
+        );
         await c.query("DELETE FROM ns_farm_plots WHERE discord_id=$1", [id]);
         await c.query("DELETE FROM ns_rank_queue WHERE discord_id=$1", [id]);
         return true;
@@ -115,6 +149,13 @@ export function createPrivacyStore(pool) {
           throw new Error(
             "Finish your active battles before deleting your account.",
           );
+        for (const table of [
+          "ns_guardian_battles",
+          "ns_world_position",
+          "ns_world_gather",
+          "ns_world_pets",
+        ])
+          await c.query("DELETE FROM " + table + " WHERE discord_id=$1", [id]);
         await c.query(
           "DELETE FROM ns_ranked_results WHERE battle_id IN (SELECT id FROM ns_battles WHERE p1=$1 OR p2=$1)",
           [id],

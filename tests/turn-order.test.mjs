@@ -4,8 +4,10 @@ import { newBattle, resolveTurn } from "../bot/game.mjs";
 import { enableMoves, movesFor } from "../bot/moves.mjs";
 import { enableOrder, advanceOrder, changeSpeed } from "../bot/turn-order.mjs";
 
-const battle = (a, b = "water", kind = "duel") =>
-  enableMoves({ ...newBattle(kind), elements: [a, b], levels: [15, 15] });
+const battle = (a, b = "water", kind = "duel") => ({
+  ...enableMoves({ ...newBattle(kind), elements: [a, b], levels: [15, 15] }),
+  moveVersion: 3,
+});
 const act = (s, action, evade = 99) =>
   resolveTurn(
     s,

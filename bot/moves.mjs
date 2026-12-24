@@ -88,7 +88,82 @@ const extraMoves = Object.entries(additionalSets).flatMap(
   ],
 );
 import { enableOrder } from "./turn-order.mjs";
+const themed = {
+  water: ["Water", "Water Gun", "Aqua Slash", "Tide Rush", "wet"],
+  fire: ["Fire", "Flame Spark", "Ember Slash", "Blaze Rush", "burn"],
+  grass: ["Grass", "Leaf Shot", "Vine Lash", "Root Strike", "thorn"],
+  electric: ["Electric", "Spark Shot", "Volt Slash", "Thunder Rush", "charged"],
+  ice: ["Ice", "Frost Shot", "Crystal Slash", "Glacier Rush", "frost"],
+  rock: ["Rock", "Stone Shot", "Rock Slash", "Boulder Rush", "stone"],
+  flying: ["Flying", "Gust Shot", "Wind Slash", "Sky Rush", "wind"],
+  steel: ["Steel", "Metal Shot", "Iron Slash", "Steel Rush", "steel"],
+  fairy: ["Fairy", "Moon Spark", "Petal Slash", "Starlight Rush", "fairy"],
+  dark: ["Dark", "Shadow Shot", "Shade Slash", "Eclipse Rush", "dark"],
+  dragon: ["Dragon", "Dragon Spark", "Scale Slash", "Dragon Rush", "dragon"],
+};
+const themedMoves = Object.entries(themed).flatMap(
+  ([element, [label, shot, slash, rush, mark]]) =>
+    [
+      {
+        id: element + "_ritual_fang",
+        name: label + " Fang",
+        damage: 17,
+        cost: 8,
+        cooldown: 2,
+        effect: mark,
+        unlockLevel: 1,
+      },
+      {
+        id: element + "_ritual_ball",
+        name: label + " Ball",
+        damage: 21,
+        cost: 10,
+        cooldown: 3,
+        effect: "hit",
+        unlockLevel: 3,
+      },
+      {
+        id: element + "_ritual_beam",
+        name: label + " Beam",
+        damage: 28,
+        cost: 15,
+        cooldown: 5,
+        effect: "finish",
+        mark,
+        unlockLevel: 15,
+      },
+      {
+        id: element + "_ritual_shot",
+        name: shot,
+        damage: 12,
+        cost: 4,
+        cooldown: 1,
+        effect: "hit",
+        unlockLevel: 1,
+      },
+      {
+        id: element + "_ritual_slash",
+        name: slash,
+        damage: 15,
+        cost: 6,
+        cooldown: 2,
+        effect: "hit",
+        unlockLevel: 5,
+      },
+      {
+        id: element + "_ritual_rush",
+        name: rush,
+        damage: 18,
+        cost: 8,
+        cooldown: 3,
+        effect: "hit",
+        unlockLevel: 8,
+      },
+    ].map((move) => ({ ...move, element, minVersion: 4 })),
+);
+
 export const moves = Object.freeze([
+  ...themedMoves,
   ...extraMoves,
   {
     id: "water_tidal_edge",
@@ -289,8 +364,9 @@ export const moves = Object.freeze([
 // Each element has four core moves followed by its mobility/control move.
 const unlockLevels = [1, 3, 8, 15, 5];
 export function requiredLevel(move) {
+  if (move.unlockLevel) return move.unlockLevel;
   const index = moves
-    .filter((m) => m.element === move.element)
+    .filter((m) => m.element === move.element && !m.unlockLevel)
     .findIndex((m) => m.id === move.id);
   return unlockLevels[index] ?? Infinity;
 }
@@ -298,6 +374,7 @@ export function movesFor(element, version = 2, level = Infinity) {
   return moves.filter(
     (move) =>
       move.element === element &&
+      (version >= 4 ? Boolean(move.unlockLevel) : !move.unlockLevel) &&
       (move.minVersion ?? 1) <= version &&
       (version < 3 || requiredLevel(move) <= level),
   );
@@ -315,7 +392,7 @@ export function moveCooldown(state, actor, id) {
     : 0;
 }
 export function enableMoves(state) {
-  state.moveVersion = 3;
+  state.moveVersion = 4;
   state.moveState = { turns: [0, 0], readyAt: [{}, {}], marks: [{}, {}] };
   return enableOrder(state);
 }
@@ -325,6 +402,7 @@ export function selectMove(state, actor, action) {
   const move = moveById(action);
   if (
     !move ||
+    (state.moveVersion >= 4 && !move.unlockLevel) ||
     move.element !== state.elements?.[actor] ||
     (move.minVersion ?? 1) > state.moveVersion ||
     (state.moveVersion >= 3 &&

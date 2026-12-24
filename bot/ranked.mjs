@@ -20,6 +20,15 @@ async function queueLock(c) {
   await c.query("SELECT id FROM ns_rank_queue_lock WHERE id=1 FOR UPDATE");
 }
 async function busy(c, ids) {
+  if (
+    (
+      await c.query(
+        "SELECT 1 FROM ns_guardian_battles WHERE discord_id=ANY($1::text[]) LIMIT 1",
+        [ids],
+      )
+    ).rowCount
+  )
+    return true;
   return (
     (
       await c.query(

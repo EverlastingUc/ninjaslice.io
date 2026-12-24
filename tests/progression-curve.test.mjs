@@ -34,7 +34,8 @@ test("element moves unlock at the specified levels and finishers have longer coo
     levels: [1],
   });
   assert.throws(
-    () => resolveTurn(low, "water_moon_torrent", () => 0),
+    () =>
+      resolveTurn({ ...low, moveVersion: 3 }, "water_moon_torrent", () => 0),
     /Invalid elemental move/,
   );
   const high = enableMoves({
@@ -42,7 +43,11 @@ test("element moves unlock at the specified levels and finishers have longer coo
     elements: ["water"],
     levels: [15],
   });
-  const after = resolveTurn(high, "water_moon_torrent", () => 0);
+  const after = resolveTurn(
+    { ...high, moveVersion: 3 },
+    "water_moon_torrent",
+    () => 0,
+  );
   assert.equal(moveCooldown(after, 0, "water_moon_torrent"), 8);
 });
 test("twenty ranks end at Kage 100000", () => {
