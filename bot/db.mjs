@@ -130,6 +130,11 @@ export function createStore(pool) {
           [id, type, key],
         );
         if (!r.rowCount) return null;
+        const receipt = await c.query(
+          "INSERT INTO ns_reward_receipts(discord_id,reward_key) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING reward_key",
+          [id, "period:" + type + ":" + key],
+        );
+        if (!receipt.rowCount) return null;
         const [xp, coins] = amounts[type];
         await grant(c, id, xp, coins, "reward:" + type + ":" + key);
         if (type === "daily") {
