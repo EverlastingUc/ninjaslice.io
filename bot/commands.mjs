@@ -107,6 +107,19 @@ export const commands = [
     )
     .addSubcommand((s) =>
       s
+        .setName("reset")
+        .setDescription(
+          "Reset XP, coins and inventory; preserve rank and claims",
+        )
+        .addStringOption((o) =>
+          o
+            .setName("confirm")
+            .setDescription("Type RESET to confirm")
+            .setRequired(true),
+        ),
+    )
+    .addSubcommand((s) =>
+      s
         .setName("delete")
         .setDescription("Permanently delete account and shared battle history")
         .addBooleanOption((o) =>
@@ -249,6 +262,48 @@ export const commands = [
           { name: "Enable", value: "enable" },
           { name: "Disable", value: "disable" },
           { name: "Status", value: "status" },
+        ),
+    ),
+  new SlashCommandBuilder()
+    .setName("farm")
+    .setDescription("Grow and harvest battle supplies")
+    .addSubcommand((s) =>
+      s.setName("status").setDescription("View your two farm plots"),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("plant")
+        .setDescription("Plant a crop on an empty plot")
+        .addIntegerOption((o) =>
+          o
+            .setName("slot")
+            .setDescription("Plot number")
+            .setRequired(true)
+            .setMinValue(1)
+            .setMaxValue(2),
+        )
+        .addStringOption((o) =>
+          o
+            .setName("crop")
+            .setDescription("Crop to grow")
+            .setRequired(true)
+            .addChoices(
+              { name: "Healing Herb (4h)", value: "healing_herb" },
+              { name: "Focus Root (8h)", value: "focus_root" },
+            ),
+        ),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("harvest")
+        .setDescription("Collect a mature crop")
+        .addIntegerOption((o) =>
+          o
+            .setName("slot")
+            .setDescription("Plot number")
+            .setRequired(true)
+            .setMinValue(1)
+            .setMaxValue(2),
         ),
     ),
   new SlashCommandBuilder()
