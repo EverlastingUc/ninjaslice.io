@@ -22,6 +22,7 @@ import { companions, enemies } from "./encounters.mjs";
 import { createPracticeStore, practiceActions } from "./practice.mjs";
 import { createCompanionStore, companionEffects } from "./companions.mjs";
 import { createPrivacyStore } from "./privacy.mjs";
+import { createFarmStore, crops } from "./farm.mjs";
 import { createHealthServer } from "./health.mjs";
 import { loadMigrationManifest } from "./schema-status.mjs";
 import { createPool, createStore } from "./db.mjs";
@@ -55,6 +56,7 @@ const store = createStore(pool);
 const practiceStore = createPracticeStore(pool);
 const companionStore = createCompanionStore(pool);
 const privacyStore = createPrivacyStore(pool);
+const farmStore = createFarmStore(pool);
 const insights = createInsights(pool);
 const commandGuard = createCommandGuard(pool);
 const telemetry = createTelemetry();
@@ -420,7 +422,7 @@ client.on(Events.InteractionCreate, async (i) => {
         return;
       }
       await i.deferReply(
-        ["privacy", "settings"].includes(name) ? privateReply : {},
+        ["privacy", "settings", "farm"].includes(name) ? privateReply : {},
       );
       if (name === "stats" || name === "achievements") {
         const stats = await insights.stats(id);
@@ -551,8 +553,64 @@ client.on(Events.InteractionCreate, async (i) => {
                 .join("\n"),
           );
         }
+      } else if (name === "farm") {
+        const action = i.options.getSubcommand();
+        if (action === "plant") {
+          const plot = await farmStore.plant(
+            id,
+            i.options.getInteger("slot", true),
+            i.options.getString("crop", true),
+          );
+          await i.editReply(
+            "Planted " +
+              crops[plot.crop].name +
+              ". Ready <t:" +
+              Math.floor(new Date(plot.ready_at).getTime() / 1000) +
+              ":R>.",
+          );
+        } else if (action === "harvest") {
+          const item = await farmStore.harvest(
+            id,
+            i.options.getInteger("slot", true),
+          );
+          await i.editReply(
+            "Harvested and prepared 1 " + items[item].name + ".",
+          );
+        } else {
+          const plots = await farmStore.status(id);
+          await i.editReply({
+            embeds: [
+              {
+                title: "NinjaSlice · Farm",
+                color: 0x40b878,
+                fields: plots.map((p) => ({
+                  name: "Plot " + p.slot,
+                  value: p.crop
+                    ? crops[p.crop].name +
+                      " · <t:" +
+                      Math.floor(new Date(p.planted_ready).getTime() / 1000) +
+                      ":R>"
+                    : p.next_plant_at && new Date(p.next_plant_at) > new Date()
+                      ? "Empty · available <t:" +
+                        Math.floor(new Date(p.next_plant_at).getTime() / 1000) +
+                        ":R>"
+                      : "Empty",
+                })),
+                footer: { text: "Use /farm plant or /farm harvest." },
+              },
+            ],
+          });
+        }
       } else if (name === "privacy") {
-        if (i.options.getSubcommand() === "export") {
+        if (i.options.getSubcommand() === "reset") {
+          await privacyStore.resetProgress(
+            id,
+            i.options.getString("confirm", true),
+          );
+          await i.editReply(
+            "XP, coins, inventory and farm crops reset. Rank, village, unlocked elements and claim history are preserved.",
+          );
+        } else if (i.options.getSubcommand() === "export") {
           const data = JSON.stringify(
             await privacyStore.exportData(id),
             null,
