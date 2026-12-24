@@ -33,8 +33,41 @@ export const trials = Object.freeze([
     objective: "Recover once and defeat the sentinel.",
     hp: 60,
   },
+  {
+    id: "ice",
+    name: "Trial of the Frozen Crown",
+    skill: "Frozen Crown",
+    enemy: "Frost Warden",
+    objective: "Defeat the warden.",
+    hp: 65,
+  },
+  {
+    id: "rock",
+    name: "Trial of the Stone Gate",
+    skill: "Stone Gate",
+    enemy: "Stone Sentinel",
+    objective: "Defeat the sentinel.",
+    hp: 65,
+  },
+  {
+    id: "flying",
+    name: "Trial of the Sky Path",
+    skill: "Sky Path",
+    enemy: "Sky Warden",
+    objective: "Defeat the warden.",
+    hp: 60,
+  },
+  {
+    id: "steel",
+    name: "Trial of the Iron Crown",
+    skill: "Iron Crown",
+    enemy: "Iron Sentinel",
+    objective: "Defeat the sentinel.",
+    hp: 65,
+  },
 ]);
 export const TRIAL_LEVEL = 3;
+export const ELEMENT_SHARD_COST = 10;
 export const trialActions = ["attack", "skill", "guard", "focus", "recover"];
 export function elementId(value) {
   return typeof value === "string" && trials.some((t) => t.id === value);

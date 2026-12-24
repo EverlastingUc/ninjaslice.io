@@ -86,6 +86,18 @@ test(
           "utf8",
         ),
       );
+      for (const file of [
+        "009_profile_style.sql",
+        "010_progression_curve.sql",
+        "011_element_shards_and_backgrounds.sql",
+      ]) {
+        await pool.query(
+          await readFile(
+            new URL("../bot/migrations/" + file, import.meta.url),
+            "utf8",
+          ),
+        );
+      }
       const store = createStore(pool);
       const elements = createElementStore(pool);
       await store.setup("777", "aquamarine", "Aiko", "Ren");
@@ -93,6 +105,9 @@ test(
       await pool.query("UPDATE ns_players SET xp=300 WHERE discord_id=$1", [
         "777",
       ]);
+      await pool.query(
+        "INSERT INTO ns_inventory(discord_id,item_id,quantity) VALUES ('777','element_shard',20)",
+      );
       const attempts = await Promise.allSettled([
         elements.start("777", "fire"),
         elements.start("777", "grass"),
@@ -315,7 +330,7 @@ test(
         1,
       );
       await quests.claim("111", "wild_apprentice");
-      assert.equal((await quests.inventory("111")).length, 2);
+      assert.equal((await quests.inventory("111")).length, 3);
       assert.equal(
         (await quests.list("111")).find((q) => q.id === "steady_progress")
           .progress,
@@ -340,6 +355,19 @@ test(
       assert.equal(next.state.turn, 1);
       await assert.rejects(() => practice.act("111", session.id, 0, "attack"));
       assert.equal((await practice.status("111")).state.turn, 1);
+      await store.setup("991", "aquamarine", "Aiko", "Ren");
+      await pool.query("UPDATE ns_players SET xp=300 WHERE discord_id='991'");
+      await pool.query(
+        "INSERT INTO ns_inventory(discord_id,item_id,quantity) VALUES ('991','element_shard',20)",
+      );
+      const unlocks = await Promise.allSettled([
+        elements.unlock("991", "ice"),
+        elements.unlock("991", "ice"),
+      ]);
+      assert.equal(unlocks.filter((r) => r.status === "fulfilled").length, 1);
+      assert.equal((await elements.status("991")).shards, 10);
+      await elements.equip("991", "ice");
+      assert.equal((await elements.status("991")).equipped, "ice");
       const privacy = createPrivacyStore(pool);
       const data = await privacy.exportData("111");
       assert.equal(data.profile.discord_id, "111");

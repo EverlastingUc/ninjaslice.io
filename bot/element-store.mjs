@@ -1,8 +1,10 @@
+import { changeShards, shardBalance } from "./element-shards.mjs";
 import { advanceQuests } from "./quests.mjs";
 import { randomUUID } from "node:crypto";
 import { transaction, lockPlayers } from "./db.mjs";
 import {
   eligibleTrial,
+  ELEMENT_SHARD_COST,
   elementId,
   starterElement,
   newTrial,
@@ -56,6 +58,7 @@ export function createElementStore(pool) {
           unlocked: await unlocks(c, id),
           equipped,
           trial: await active(c, id),
+          shards: await shardBalance(c, id),
         };
       });
     },
@@ -66,6 +69,8 @@ export function createElementStore(pool) {
         if (await active(c, id))
           throw new Error("Finish or abandon your active trial first.");
         eligibleTrial(await player(c, id), element, await unlocks(c, id));
+        if ((await shardBalance(c, id)) < ELEMENT_SHARD_COST)
+          throw new Error("Not enough Element Shards.");
         const state = newTrial(element);
         const r = await c.query(
           "INSERT INTO ns_element_trials(id,discord_id,element,state,status) VALUES ($1,$2,$3,$4,'active') RETURNING *",
@@ -83,6 +88,7 @@ export function createElementStore(pool) {
           throw new Error("This trial button is unavailable or stale.");
         const state = trialTurn(t.state, action);
         if (state.status === "won") {
+          await changeShards(c, id, -ELEMENT_SHARD_COST, "unlock");
           await advanceQuests(c, id, "element_unlock");
           await c.query(
             "INSERT INTO ns_element_unlocks(discord_id,element) VALUES ($1,$2) ON CONFLICT DO NOTHING",
@@ -108,6 +114,22 @@ export function createElementStore(pool) {
             )
           ).rowCount > 0
         );
+      });
+    },
+    async unlock(id, element) {
+      return transaction(pool, async (c) => {
+        await lockPlayers(c, [id]);
+        await expire(c, id);
+        if (await active(c, id))
+          throw new Error("Finish or abandon your active trial first.");
+        eligibleTrial(await player(c, id), element, await unlocks(c, id));
+        await changeShards(c, id, -ELEMENT_SHARD_COST, "unlock");
+        await c.query(
+          "INSERT INTO ns_element_unlocks(discord_id,element) VALUES ($1,$2)",
+          [id, element],
+        );
+        await advanceQuests(c, id, "element_unlock");
+        return element;
       });
     },
     async equip(id, element) {

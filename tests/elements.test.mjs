@@ -12,8 +12,8 @@ import {
 import { newBattle, resolveTurn } from "../bot/game.mjs";
 
 test("elements use stable IDs and preserve the starting village", () => {
-  assert.equal(trials.length, 4);
-  assert.equal(new Set(trials.map((t) => t.id)).size, 4);
+  assert.equal(trials.length, 8);
+  assert.equal(new Set(trials.map((t) => t.id)).size, 8);
   assert.equal(starterElement("aquamarine"), "water");
   assert.equal(elementId("Water"), false);
   assert.throws(() => starterElement("unknown"));
@@ -36,6 +36,10 @@ test("each trial has a reachable objective", () => {
     fire: ["skill", "skill", "skill"],
     electric: ["skill", "skill", "skill"],
     grass: ["attack", "recover", "skill", "skill"],
+    ice: ["skill", "skill", "skill"],
+    rock: ["skill", "skill", "skill"],
+    flying: ["skill", "skill", "skill"],
+    steel: ["skill", "skill", "skill"],
   };
   for (const [element, actions] of Object.entries(routes)) {
     const state = actions.reduce(trialTurn, newTrial(element));

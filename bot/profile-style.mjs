@@ -1,3 +1,4 @@
+import { validBackground } from "./profile-backgrounds.mjs";
 export const profileTitles = [
   "Shinobi",
   "Wave Sentinel",
@@ -24,6 +25,11 @@ export function validateStyle(input) {
     if (!Object.hasOwn(profileColors, input.color))
       throw new Error("Invalid profile color.");
     result.color = input.color;
+  }
+  if (input.background !== undefined) {
+    if (!validBackground(input.background))
+      throw new Error("Invalid profile background.");
+    result.background = input.background;
   }
   if (input.motto !== undefined) {
     const motto = input.motto.trim();

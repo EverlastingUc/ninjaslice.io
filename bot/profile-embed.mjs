@@ -15,7 +15,9 @@ const number = new Intl.NumberFormat("en-US");
 
 export function buildProfileEmbed(player, stats, ranking, user) {
   const village = villages.find((entry) => entry.id === player.village);
-  const element = village?.element ?? "Unknown";
+  const element = user.element
+    ? user.element[0].toUpperCase() + user.element.slice(1)
+    : (village?.element ?? "Unknown");
   const { level, progress, required } = levelInfo(player.xp);
   const filled = Number((progress * 10n) / required);
   const rating = ranking?.rating ?? INITIAL_RATING;
@@ -24,10 +26,14 @@ export function buildProfileEmbed(player, stats, ranking, user) {
   const joined = Math.floor(new Date(player.created_at).getTime() / 1000);
   return {
     color: profileColors[player.profile_color] ?? colors[element] ?? 0x368de5,
-    author: { name: "NINJASLICE · " + (player.profile_title ?? "PLAYER CARD") },
-    title: user.name,
+    title: "NinjaSlice",
     thumbnail: { url: user.avatar },
     description:
+      "**" +
+      escapeMarkdown(user.name) +
+      "**" +
+      (player.profile_title ? " · " + player.profile_title : "") +
+      "\n" +
       "**LEVEL " +
       number.format(level) +
       "**\n" +
@@ -71,6 +77,5 @@ export function buildProfileEmbed(player, stats, ranking, user) {
         ? [{ name: "Joined", value: "<t:" + joined + ":D>" }]
         : []),
     ],
-    footer: { text: "NinjaSlice · Shinobi record" },
   };
 }

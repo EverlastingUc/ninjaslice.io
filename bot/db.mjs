@@ -1,3 +1,4 @@
+import { changeShards, WILD_SHARDS, DAILY_SHARDS } from "./element-shards.mjs";
 import { levelInfo } from "./progression.mjs";
 import { applyCompanion } from "./companions.mjs";
 import { enemies, encounter } from "./encounters.mjs";
@@ -78,6 +79,8 @@ export async function settleBattle(c, b, state) {
       state.log += " Ranked rating: +" + result.delta + " for the winner.";
     }
     await grant(c, winner, 30, 10, "battle:" + id);
+    if (b.state.kind === "wild")
+      await changeShards(c, winner, WILD_SHARDS, "reward");
     await advanceQuests(
       c,
       winner,
@@ -129,7 +132,10 @@ export function createStore(pool) {
         if (!r.rowCount) return null;
         const [xp, coins] = amounts[type];
         await grant(c, id, xp, coins, "reward:" + type + ":" + key);
-        if (type === "daily") await advanceQuests(c, id, "daily_claim", date);
+        if (type === "daily") {
+          await advanceQuests(c, id, "daily_claim", date);
+          await changeShards(c, id, DAILY_SHARDS, "reward");
+        }
         return { xp, coins };
       });
     },

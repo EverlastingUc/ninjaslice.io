@@ -21,7 +21,7 @@ test("profile card shows level progress, rank and player data", () => {
     user,
     "<:xp:123>",
   );
-  assert.equal(embed.title, "Ever");
+  assert.equal(embed.title, "NinjaSlice");
   assert.equal(embed.thumbnail.url, user.avatar);
   assert.match(embed.description, /LEVEL 3/);
   assert.match(embed.description, /135 \/ 300 XP/);

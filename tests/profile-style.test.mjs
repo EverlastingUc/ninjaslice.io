@@ -31,7 +31,7 @@ test("profile embed uses saved appearance and escapes motto formatting", () => {
     { name: "Ever", avatar: "https://example.com/a.png" },
   );
   assert.equal(embed.color, profileColors.gold);
-  assert.match(embed.author.name, /Shinobi/);
+  assert.match(embed.description, /Shinobi/);
   assert.ok(embed.description.includes(String.fromCharCode(92) + "*"));
 });
 test("help, rating and customization are registered", () => {

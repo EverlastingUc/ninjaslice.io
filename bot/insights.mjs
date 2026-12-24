@@ -21,7 +21,7 @@ export function createInsights(pool) {
         await lockPlayers(c, [id]);
         if (reset) {
           await c.query(
-            "UPDATE ns_players SET profile_title=NULL,profile_color=NULL,profile_motto=NULL WHERE discord_id=$1",
+            "UPDATE ns_players SET profile_title=NULL,profile_color=NULL,profile_motto=NULL,profile_background=NULL WHERE discord_id=$1",
             [id],
           );
         } else {
@@ -30,6 +30,7 @@ export function createInsights(pool) {
               title: "profile_title",
               color: "profile_color",
               motto: "profile_motto",
+              background: "profile_background",
             };
             await c.query(
               "UPDATE ns_players SET " +

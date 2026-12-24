@@ -12,7 +12,7 @@ import {
   MessageFlags,
   PermissionFlagsBits,
 } from "discord.js";
-import { renderBattle } from "./battle-art.mjs";
+import { renderBattle, renderProfileCard } from "./battle-art.mjs";
 import { buildProfileEmbed } from "./profile-embed.mjs";
 import { createTelemetry } from "./telemetry.mjs";
 import { createInsights, pageNumber } from "./insights.mjs";
@@ -27,7 +27,13 @@ import { createPool, createStore } from "./db.mjs";
 import { commands } from "./commands.mjs";
 import { movesFor, moveCooldown, describeMove } from "./moves.mjs";
 import { createElementStore } from "./element-store.mjs";
-import { trials, trialActions, TRIAL_LEVEL } from "./elements.mjs";
+import {
+  trials,
+  trialActions,
+  TRIAL_LEVEL,
+  ELEMENT_SHARD_COST,
+  equippedElements,
+} from "./elements.mjs";
 import { createQuestStore } from "./quest-store.mjs";
 import { createRankedStore } from "./ranked.mjs";
 import { rankName, RANKS } from "./rank-rules.mjs";
@@ -305,6 +311,7 @@ const publicErrors = new Set([
   "Unknown element.",
   "Element already unlocked.",
   "Element trials require level 3.",
+  "Not enough Element Shards.",
   "Finish or abandon your active trial first.",
   "This trial button is unavailable or stale.",
   "Invalid trial action.",
@@ -598,6 +605,12 @@ client.on(Events.InteractionCreate, async (i) => {
               ),
             ),
           );
+        } else if (action === "unlock") {
+          const element = await elementStore.unlock(
+            id,
+            i.options.getString("element", true),
+          );
+          await i.editReply("Unlocked " + element + ". Use /element equip.");
         } else if (action === "equip") {
           const element = await elementStore.equip(
             id,
@@ -615,13 +628,17 @@ client.on(Events.InteractionCreate, async (i) => {
           const content =
             "Starting element: " +
             s.starter +
+            "\nElement Shards: " +
+            s.shards +
             "\nEquipped: " +
             s.equipped +
             "\nUnlocked: " +
             [s.starter, ...s.unlocked].join(", ") +
             "\nTrials require level " +
             TRIAL_LEVEL +
-            ".\n" +
+            ". Unlock cost: " +
+            ELEMENT_SHARD_COST +
+            " shards. Earn 1 per wild win or 3 from /daily.\n" +
             trials
               .map((t) => t.name + " · " + t.id + " · " + t.objective)
               .join("\n") +
@@ -873,7 +890,7 @@ client.on(Events.InteractionCreate, async (i) => {
         const reset = i.options.getSubcommand() === "reset";
         const input = {};
         if (!reset) {
-          for (const key of ["title", "color", "motto"]) {
+          for (const key of ["title", "color", "motto", "background"]) {
             const value = i.options.getString(key);
             if (value !== null) input[key] = value;
           }
@@ -898,12 +915,24 @@ client.on(Events.InteractionCreate, async (i) => {
             insights.stats(target.id),
             insights.profileRank(target.id),
           ]);
+          const [equipped] = await equippedElements(pool, [target.id]);
+          const user = {
+            name: target.globalName ?? target.username,
+            avatar: target.displayAvatarURL({ size: 256 }),
+            element: equipped,
+          };
           await i.editReply({
             embeds: [
-              buildProfileEmbed(p, stats, ranking, {
-                name: target.globalName ?? target.username,
-                avatar: target.displayAvatarURL({ size: 256 }),
-              }),
+              {
+                ...buildProfileEmbed(p, stats, ranking, user),
+                image: { url: "attachment://profile.png" },
+              },
+            ],
+            files: [
+              new AttachmentBuilder(
+                renderProfileCard(p, stats, ranking, user),
+                { name: "profile.png" },
+              ),
             ],
             allowedMentions: noMentions,
           });
@@ -916,7 +945,8 @@ client.on(Events.InteractionCreate, async (i) => {
                 reward.xp +
                 " XP and " +
                 reward.coins +
-                " Ninja Coins."
+                " Ninja Coins." +
+                (name === "daily" ? " +3 Element Shards." : "")
             : "Already claimed for this UTC period.",
         );
       } else if (name === "wild") {

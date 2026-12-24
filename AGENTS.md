@@ -271,3 +271,9 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Added a growing XP curve, level-gated moves, longer finisher cooldowns, and 20 ranked thresholds ending at 100,000 ELO.
 - Migration 010 preserves existing levels and proportional progress and records XP adjustments in the ledger. Battle messages now show status inside the PNG.
 - Local PostgreSQL and automated checks passed. Live Discord rendering remains unverified.
+
+### Profile backgrounds and element shards
+
+- Added an eight-theme profile card, optional original PNG asset slots and background customization. The heading is NinjaSlice.
+- Added eight elements, shard-funded unlocks and shard rewards for wild wins and daily claims. Migration 011 extends database constraints.
+- npm run check passed against disposable PostgreSQL with 81 tests. Live Discord rendering remains unverified.

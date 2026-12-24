@@ -1,4 +1,8 @@
 export const items = Object.freeze({
+  element_shard: {
+    name: "Element Shard",
+    description: "Unlock additional elements.",
+  },
   field_tonic: {
     name: "Field Tonic",
     description: "Restores 20 HP in a wild battle.",

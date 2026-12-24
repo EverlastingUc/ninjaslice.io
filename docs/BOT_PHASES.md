@@ -59,3 +59,12 @@ The renderer uses original procedural artwork and needs no image service. Names 
 - The ranked ladder has 20 named ranks, from Initiate to Kage at 100,000 ELO. Five placement matches are required. /rating displays the thresholds.
 - Battle messages show the PNG and buttons with the status and action log inside the image. Discord text outside the embed is cleared.
 - Run migrations, register commands and restart the bot after updating.
+
+## Profile artwork and Element Shards
+
+- /profile shows a composed card with the NinjaSlice heading. /customize set accepts title, color, motto and background. /customize reset restores defaults.
+- Eight optional background PNG files can be placed in bot/assets/profile-backgrounds. The README there lists filenames and recommended dimensions. Built-in scenes are used until original artwork is supplied.
+- The starting element remains free. At level 3, /element unlock spends 10 Element Shards for another element. /element trial also costs 10 shards on a successful trial. Existing unlocks are retained.
+- Wild wins award 1 shard and /daily awards 3. Shards are recorded in inventory and item events. /element equip selects an unlocked element.
+- Ice, Rock, Flying and Steel now have trials and level-gated move sets alongside Water, Grass, Fire and Electric.
+- Migration 011 extends element constraints and stores the selected background. Back up before migrating.

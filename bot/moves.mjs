@@ -1,5 +1,95 @@
+// Elemental move sets share the same progression and combat rules.
+const additionalSets = {
+  ice: [
+    "Frost Fang",
+    "Crystal Veil",
+    "Glacier Pulse",
+    "Frozen Dominion",
+    "Frost Step",
+    "frost",
+  ],
+  rock: [
+    "Stone Fang",
+    "Stone Guard",
+    "Fault Strike",
+    "Mountain Break",
+    "Ground Bind",
+    "stone",
+  ],
+  flying: [
+    "Wind Fang",
+    "Gale Veil",
+    "Sky Cutter",
+    "Tempest Crown",
+    "Wind Step",
+    "wind",
+  ],
+  steel: [
+    "Steel Fang",
+    "Iron Guard",
+    "Metal Strike",
+    "Titan Rend",
+    "Iron Step",
+    "steel",
+  ],
+};
+const extraMoves = Object.entries(additionalSets).flatMap(
+  ([element, [fang, guard, heavy, finish, step, mark]]) => [
+    {
+      id: element + "_fang",
+      name: fang,
+      element,
+      damage: 17,
+      cost: 8,
+      cooldown: 2,
+      effect: mark,
+    },
+    {
+      id: element + "_guard",
+      name: guard,
+      element,
+      damage: 0,
+      cost: 8,
+      cooldown: 3,
+      effect: "shield",
+      amount: 10,
+    },
+    {
+      id: element + "_heavy",
+      name: heavy,
+      element,
+      damage: 21,
+      cost: 8,
+      cooldown: 4,
+      effect: "hit",
+      slows: true,
+    },
+    {
+      id: element + "_finish",
+      name: finish,
+      element,
+      damage: 28,
+      cost: 15,
+      cooldown: 5,
+      effect: "finish",
+      mark,
+    },
+    {
+      id: element + "_step",
+      name: step,
+      element,
+      damage: 0,
+      cost: 8,
+      cooldown: 3,
+      effect:
+        element === "rock" ? "slow" : element === "ice" ? "evade" : "speed",
+      minVersion: 2,
+    },
+  ],
+);
 import { enableOrder } from "./turn-order.mjs";
 export const moves = Object.freeze([
+  ...extraMoves,
   {
     id: "water_tidal_edge",
     name: "Tidal Edge",
@@ -278,7 +368,16 @@ export function describeMove(move) {
                 ? "slow next round, or reduce the next wild hit"
                 : move.slows
                   ? "direct hit and slow"
-                  : ["wet", "burn", "charged", "thorn"].includes(move.effect)
+                  : [
+                        "wet",
+                        "burn",
+                        "charged",
+                        "thorn",
+                        "frost",
+                        "stone",
+                        "wind",
+                        "steel",
+                      ].includes(move.effect)
                     ? "apply " + move.effect
                     : "direct hit";
   return (

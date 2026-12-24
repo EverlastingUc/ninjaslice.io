@@ -198,7 +198,9 @@ export function resolveTurn(
     } else if (
       landed &&
       next.hp[target] > 0 &&
-      ["wet", "charged", "thorn"].includes(move.effect)
+      ["wet", "charged", "thorn", "frost", "stone", "wind", "steel"].includes(
+        move.effect,
+      )
     ) {
       marks[move.effect] = 2;
       next.log += " " + move.effect + " applied.";

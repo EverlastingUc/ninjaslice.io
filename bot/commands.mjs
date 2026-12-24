@@ -1,3 +1,4 @@
+import { profileBackgrounds } from "./profile-backgrounds.mjs";
 import { profileTitles, profileColors } from "./profile-style.mjs";
 import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
 import { rewardTypes } from "./game.mjs";
@@ -66,6 +67,18 @@ export const commands = [
     .setDescription("Manage companions")
     .addSubcommand((s) =>
       s.setName("list").setDescription("View companions and effects"),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("unlock")
+        .setDescription("Unlock an element with 10 shards")
+        .addStringOption((o) =>
+          o
+            .setName("element")
+            .setDescription("Element to unlock")
+            .setRequired(true)
+            .addChoices(...trials.map((t) => ({ name: t.id, value: t.id }))),
+        ),
     )
     .addSubcommand((s) =>
       s
@@ -276,6 +289,17 @@ export const commands = [
             .setDescription("Card accent")
             .addChoices(
               ...Object.keys(profileColors).map((v) => ({ name: v, value: v })),
+            ),
+        )
+        .addStringOption((o) =>
+          o
+            .setName("background")
+            .setDescription("Profile background")
+            .addChoices(
+              ...profileBackgrounds.map((bg) => ({
+                name: bg.name,
+                value: bg.id,
+              })),
             ),
         )
         .addStringOption((o) =>

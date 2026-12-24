@@ -1,3 +1,9 @@
+import { profileColors } from "./profile-style.mjs";
+import { readFileSync, statSync } from "node:fs";
+import pngjs from "pngjs";
+import { validBackground } from "./profile-backgrounds.mjs";
+import { levelInfo } from "./progression.mjs";
+import { rankName } from "./rank-rules.mjs";
 import { deflateSync } from "node:zlib";
 
 // Original, low-resolution scene art. All coordinates are logical pixels.
@@ -793,6 +799,119 @@ export function renderBattle(battle) {
     190,
     shade,
     47,
+  );
+  return png(c.pixels, 300, 207, 3);
+}
+
+const backgroundCache = new Map();
+function backgroundArtwork(theme) {
+  if (!validBackground(theme)) return null;
+  if (backgroundCache.has(theme)) return backgroundCache.get(theme);
+  let result = null;
+  const file = new URL(
+    "./assets/profile-backgrounds/" + theme + ".png",
+    import.meta.url,
+  );
+  try {
+    if (statSync(file).size <= 8 * 1024 * 1024) {
+      const data = readFileSync(file);
+      if (
+        data.length >= 24 &&
+        data.readUInt32BE(16) <= 4096 &&
+        data.readUInt32BE(20) <= 4096
+      )
+        result = pngjs.PNG.sync.read(data);
+    }
+  } catch {
+    // An absent or invalid optional asset falls back to the built-in scene.
+  }
+  backgroundCache.set(theme, result);
+  return result;
+}
+function drawArtwork(c, image) {
+  const scale = Math.max(300 / image.width, 126 / image.height);
+  const offsetX = (image.width - 300 / scale) / 2;
+  const offsetY = (image.height - 126 / scale) / 2;
+  for (let y = 0; y < 126; y++)
+    for (let x = 0; x < 300; x++) {
+      const sx = Math.min(image.width - 1, Math.floor(offsetX + x / scale));
+      const sy = Math.min(image.height - 1, Math.floor(offsetY + y / scale));
+      const i = (sy * image.width + sx) * 4;
+      const alpha = image.data[i + 3] / 255;
+      const dest = (y * 300 + x) * 3;
+      const rgb = Buffer.from(
+        [0, 1, 2].map((k) =>
+          Math.round(
+            image.data[i + k] * alpha + c.pixels[dest + k] * (1 - alpha),
+          ),
+        ),
+      );
+      c.dot(x, y, "#" + rgb.toString("hex"));
+    }
+}
+// Profile card backgrounds use the same eight scene themes as the battle art.
+export function renderProfileCard(player, stats, ranking, user) {
+  const theme = palettes[player.profile_background]
+    ? player.profile_background
+    : (villageElements[player.village] ?? "water");
+  const c = canvas(300, 207);
+  scenery(c, theme);
+  const artwork = backgroundArtwork(theme);
+  if (artwork) drawArtwork(c, artwork);
+  const accent = Object.hasOwn(profileColors, player.profile_color ?? "")
+    ? "#" + profileColors[player.profile_color].toString(16).padStart(6, "0")
+    : (palettes[theme] ?? palettes.water)[5];
+  c.rect(0, 0, 300, 27, ink);
+  c.rect(0, 25, 300, 2, accent);
+  c.text(user.name, 10, 9, light, 38);
+  c.rect(0, 126, 300, 81, ink);
+  c.rect(3, 129, 294, 75, dark);
+  c.ellipse(64, 118, 34, 6, ink);
+  ninja(c, 40, 38, 1.25, theme, true);
+  panel(c, 137, 34, 156, 87);
+  c.text(user.name, 144, 42, ink, 23);
+  c.text(player.profile_title ?? "Shinobi", 144, 54, shade, 23);
+  c.rect(144, 65, 140, 1, shade);
+  c.text("VILLAGE " + player.village, 144, 72, ink, 23);
+  c.text(
+    "RANK " +
+      (ranking?.rank ??
+        rankName(ranking?.rating ?? 1000, ranking?.matches ?? 0)),
+    144,
+    83,
+    ink,
+    23,
+  );
+  c.text("ELO " + (ranking?.rating ?? 1000), 144, 94, ink, 23);
+  c.text("COINS " + player.coins, 144, 105, ink, 23);
+  const { level, progress, required } = levelInfo(player.xp);
+  c.text("LEVEL " + level, 10, 136, light);
+  c.text(progress + " / " + required + " XP", 150, 136, light, 23);
+  c.rect(10, 147, 280, 7, ink);
+  c.rect(11, 148, Number((progress * 278n) / required), 5, accent);
+  c.text(
+    "WINS " + stats.wins + "   LOSSES " + stats.losses,
+    10,
+    161,
+    light,
+    46,
+  );
+  c.text(
+    "WIN RATE " +
+      stats.winRate +
+      "%" +
+      (user.element ? "   ELEMENT " + user.element : ""),
+    10,
+    173,
+    light,
+    46,
+  );
+  c.text(
+    "FIGHTER " + player.fighter + "   GUIDE " + player.guide,
+    10,
+    185,
+    light,
+    46,
   );
   return png(c.pixels, 300, 207, 3);
 }
