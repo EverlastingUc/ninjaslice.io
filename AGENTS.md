@@ -265,3 +265,9 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Added public target profiles with opt-out enforcement, editable title, color and motto, /rating and an embedded /help guide. Migration 009 stores appearance on ns_players.
 - npm run check passed with 72 tests and 3 skipped database tests. Live Discord rendering and migration against the user's database remain unverified.
 - Next: run migrations, register slash commands and restart the bot in the test guild.
+
+### Level scaling and ranked ladder
+
+- Added a growing XP curve, level-gated moves, longer finisher cooldowns, and 20 ranked thresholds ending at 100,000 ELO.
+- Migration 010 preserves existing levels and proportional progress and records XP adjustments in the ledger. Battle messages now show status inside the PNG.
+- Local PostgreSQL and automated checks passed. Live Discord rendering remains unverified.

@@ -721,7 +721,7 @@ export function renderBattle(battle) {
     s.elements?.[0] ??
     "water";
   const theme = palettes[element] ? element : "water";
-  const c = canvas(300, 166);
+  const c = canvas(300, 207);
   scenery(c, theme);
   if (
     s.kind === "wild" &&
@@ -752,31 +752,47 @@ export function renderBattle(battle) {
   c.text(s.names?.[0] ?? "Your Ninja", 187, 106, ink, 16);
   c.text(s.levels?.[0] ? "LV " + s.levels[0] : "HP", 187, 116, ink);
   hp(c, 216, 116, 67, s.hp[0], s.maxHp?.[0] ?? 100);
-  panel(c, 3, 128, 294, 35);
+  panel(c, 3, 128, 294, 76);
+  const words = String(s.log ?? "")
+    .toUpperCase()
+    .split(/\s+/);
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    if (line && (line + " " + word).length > 47) {
+      lines.push(line);
+      line = "";
+    }
+    line += (line ? " " : "") + word;
+  }
+  if (line) lines.push(line);
+  const heading =
+    battle.status === "complete"
+      ? "BATTLE COMPLETE"
+      : s.kind === "duel"
+        ? "TURN " + (s.names?.[s.turn] ?? "NINJA " + (s.turn + 1))
+        : "WILD BATTLE";
   c.text(
-    battle.status === "complete" ? "Battle complete" : s.log,
+    heading + "  ROUND " + (s.order?.round ?? s.version + 1),
     9,
     134,
     ink,
     47,
   );
-  const line = String(s.log ?? "")
-    .toUpperCase()
-    .slice(47, 94);
-  c.text(line, 9, 144, ink, 47);
+  lines.slice(0, 4).forEach((text, i) => c.text(text, 9, 145 + i * 9, ink, 47));
   c.text(
     "ENERGY " +
       s.energy[0] +
-      "/" +
-      Math.max(30, s.energy[0]) +
-      "   HP " +
+      "  HP " +
       s.hp[0] +
       "/100  FOE " +
-      s.hp[1],
+      s.hp[1] +
+      (s.effects?.burn?.some(Boolean) ? "  BURN" : "") +
+      (s.effects?.shield?.some(Boolean) ? "  SHIELD" : ""),
     9,
-    154,
+    190,
     shade,
-    46,
+    47,
   );
-  return png(c.pixels, 300, 166, 3);
+  return png(c.pixels, 300, 207, 3);
 }

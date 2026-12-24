@@ -30,7 +30,7 @@ import { createElementStore } from "./element-store.mjs";
 import { trials, trialActions, TRIAL_LEVEL } from "./elements.mjs";
 import { createQuestStore } from "./quest-store.mjs";
 import { createRankedStore } from "./ranked.mjs";
-import { rankName } from "./rank-rules.mjs";
+import { rankName, RANKS } from "./rank-rules.mjs";
 import { createShopStore, shopItems } from "./shop.mjs";
 import { items } from "./quests.mjs";
 import {
@@ -148,53 +148,6 @@ function setupConfirm(id, v, g, f) {
 }
 function battleMessage(b) {
   const s = b.state;
-  const title =
-    s.kind === "wild"
-      ? "Wild Battle · " + s.enemy
-      : (s.mode === "ranked" ? "Ranked Duel · <@" : "Ninja Duel · <@") +
-        b.p1 +
-        "> vs <@" +
-        b.p2 +
-        ">";
-  const content =
-    title +
-    "\nHP: " +
-    s.hp[0] +
-    " / " +
-    s.hp[1] +
-    " · Energy: " +
-    s.energy[0] +
-    " / " +
-    s.energy[1] +
-    "\n" +
-    s.log +
-    (s.effects
-      ? "\nShield: " +
-        s.effects.shield.join(" / ") +
-        " · Burn: " +
-        s.effects.burn.join(" / ") +
-        " · Charged: " +
-        s.effects.charge.map((v) => (v ? "yes" : "no")).join(" / ")
-      : "") +
-    (s.moveState
-      ? "\nMarks: " +
-        s.moveState.marks
-          .map((m) => Object.keys(m).join(", ") || "none")
-          .join(" / ")
-      : "") +
-    (s.order
-      ? "\nRound " +
-        s.order.round +
-        " · Next round speed: " +
-        s.order.speed.join(" / ") +
-        " · Evasion: " +
-        s.order.evasion.map((v) => (v ? "ready" : "no")).join(" / ")
-      : "") +
-    (b.status === "complete"
-      ? "\nBattle complete."
-      : s.kind === "duel"
-        ? "\nTurn: <@" + (s.turn === 0 ? b.p1 : b.p2) + ">"
-        : "");
   const actor = s.turn;
   const neutralActions =
     s.moveVersion >= 1
@@ -217,7 +170,11 @@ function battleMessage(b) {
           ),
         ];
   if (b.status !== "complete" && s.moveVersion >= 1) {
-    const choices = movesFor(s.elements?.[actor], s.moveVersion);
+    const choices = movesFor(
+      s.elements?.[actor],
+      s.moveVersion,
+      s.levels?.[actor] ?? 1,
+    );
     if (choices.length)
       components.push(
         row(
@@ -233,7 +190,7 @@ function battleMessage(b) {
       );
   }
   return {
-    content,
+    content: null,
     components,
     attachments: [],
     embeds: [new EmbedBuilder().setImage("attachment://battle.png")],
@@ -344,6 +301,7 @@ const publicErrors = new Set([
   "Export too large.",
   "Invalid elemental move.",
   "This move is on cooldown.",
+  "Move level requirement not met.",
   "Unknown element.",
   "Element already unlocked.",
   "Element trials require level 3.",
@@ -901,8 +859,10 @@ client.on(Events.InteractionCreate, async (i) => {
                 },
                 {
                   name: "Rank thresholds",
-                  value:
-                    "Initiate: below 1,000\nGenin: 1,000\nChunin: 1,200\nJonin: 1,400\nElite Jonin: 1,600\nKage: 1,800",
+                  value: RANKS.map(
+                    ([minimum, title]) =>
+                      title + ": " + minimum.toLocaleString("en-US"),
+                  ).join("\n"),
                 },
               ],
             },

@@ -1,13 +1,32 @@
 export const INITIAL_RATING = 1000;
 export const PLACEMENT_MATCHES = 5;
+export const RANKS = Object.freeze(
+  [
+    [0, "Initiate"],
+    [1000, "Genin"],
+    [1500, "Field Genin"],
+    [2200, "Senior Genin"],
+    [3200, "Chunin"],
+    [4500, "Senior Chunin"],
+    [6000, "Elite Chunin"],
+    [8000, "Tokubetsu Jonin"],
+    [10500, "Jonin"],
+    [13500, "Senior Jonin"],
+    [17000, "Elite Jonin"],
+    [21000, "Anbu"],
+    [26000, "Anbu Captain"],
+    [32000, "Sannin"],
+    [39000, "Grand Sannin"],
+    [47000, "Kage Candidate"],
+    [57000, "Deputy Kage"],
+    [70000, "High Kage"],
+    [85000, "Supreme Shinobi"],
+    [100000, "Kage"],
+  ].map(Object.freeze),
+);
 export function rankName(rating, matches) {
   if (matches < PLACEMENT_MATCHES) return "Provisional";
-  if (rating >= 1800) return "Kage";
-  if (rating >= 1600) return "Elite Jonin";
-  if (rating >= 1400) return "Jonin";
-  if (rating >= 1200) return "Chunin";
-  if (rating >= 1000) return "Genin";
-  return "Initiate";
+  return RANKS.findLast(([minimum]) => rating >= minimum)?.[1] ?? "Initiate";
 }
 export function ratingChange(winner, loser) {
   if (![winner, loser].every((r) => Number.isSafeInteger(r) && r >= 100))

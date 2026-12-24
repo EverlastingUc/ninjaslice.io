@@ -48,7 +48,7 @@ export function eligibleTrial(player, element, unlocked) {
   if (!elementId(element)) throw new Error("Unknown element.");
   if (starterElement(player.village) === element || unlocked.includes(element))
     throw new Error("Element already unlocked.");
-  if (level(Number(player.xp)) < TRIAL_LEVEL)
+  if (level(player.xp) < TRIAL_LEVEL)
     throw new Error("Element trials require level 3.");
 }
 export function newTrial(element) {

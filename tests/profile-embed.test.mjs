@@ -6,7 +6,7 @@ const player = {
   village: "aquamarine",
   guide: "Aiko",
   fighter: "Kai",
-  xp: "245",
+  xp: "435",
   coins: "1250",
   created_at: "2026-12-01T00:00:00Z",
 };
@@ -24,7 +24,7 @@ test("profile card shows level progress, rank and player data", () => {
   assert.equal(embed.title, "Ever");
   assert.equal(embed.thumbnail.url, user.avatar);
   assert.match(embed.description, /LEVEL 3/);
-  assert.match(embed.description, /45 \/ 100 XP/);
+  assert.match(embed.description, /135 \/ 300 XP/);
   assert.equal(
     embed.fields.find((field) => field.name === "Rank").value,
     "Provisional",
@@ -36,9 +36,9 @@ test("profile card shows level progress, rank and player data", () => {
 });
 
 test("level boundary and unranked players have safe defaults", () => {
-  const embed = buildProfileEmbed({ ...player, xp: "300" }, stats, null, user);
+  const embed = buildProfileEmbed({ ...player, xp: "600" }, stats, null, user);
   assert.match(embed.description, /LEVEL 4/);
-  assert.match(embed.description, /0 \/ 100 XP/);
+  assert.match(embed.description, /0 \/ 400 XP/);
   assert.equal(
     embed.fields.find((field) => field.name === "Rating").value,
     "1,000 ELO",

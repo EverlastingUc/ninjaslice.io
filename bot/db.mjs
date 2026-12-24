@@ -1,3 +1,4 @@
+import { levelInfo } from "./progression.mjs";
 import { applyCompanion } from "./companions.mjs";
 import { enemies, encounter } from "./encounters.mjs";
 import { enableMoves } from "./moves.mjs";
@@ -47,7 +48,7 @@ export async function snapshotBattlePortraits(c, ids, state) {
   ).rows;
   const players = ids.map((id) => rows.find((row) => row.discord_id === id));
   state.names = players.map((p) => p?.fighter ?? "Ninja");
-  state.levels = players.map((p) => 1 + Math.floor(Number(p?.xp ?? 0) / 100));
+  state.levels = players.map((p) => levelInfo(p?.xp ?? 0).level);
   if (!state.encounterVillage) state.encounterVillage = players[0]?.village;
 }
 export async function grant(c, id, xp, coins, reason) {

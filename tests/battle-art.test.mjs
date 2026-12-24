@@ -23,7 +23,7 @@ test("battle render is a complete, decodable RGB PNG", () => {
     [137, 80, 78, 71, 13, 10, 26, 10],
   );
   assert.equal(image.readUInt32BE(16), 900);
-  assert.equal(image.readUInt32BE(20), 498);
+  assert.equal(image.readUInt32BE(20), 621);
   let offset = 8;
   const data = [];
   while (offset < image.length) {
@@ -33,7 +33,7 @@ test("battle render is a complete, decodable RGB PNG", () => {
       data.push(image.subarray(offset + 8, offset + 8 + size));
     offset += size + 12;
   }
-  assert.equal(inflateSync(Buffer.concat(data)).length, (900 * 3 + 1) * 498);
+  assert.equal(inflateSync(Buffer.concat(data)).length, (900 * 3 + 1) * 621);
 });
 test("scene changes with village, action and HP without mutating state", () => {
   const battle = fixture();

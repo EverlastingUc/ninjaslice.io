@@ -50,7 +50,11 @@ function choose(state) {
   return state.energy[actor] < 8 ? "focus" : "attack";
 }
 function fight(first, second) {
-  let state = enableMoves({ ...newBattle("duel"), elements: [first, second] });
+  let state = enableMoves({
+    ...newBattle("duel"),
+    levels: [15, 15],
+    elements: [first, second],
+  });
   for (let turn = 0; turn < 100; turn++) {
     state = resolveTurn(state, choose(state), roll, evadeRoll);
     if (state.hp[0] === 0) return second;

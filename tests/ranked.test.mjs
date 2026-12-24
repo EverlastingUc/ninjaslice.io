@@ -12,7 +12,7 @@ test("rating changes reward upsets and respect rank thresholds", () => {
   assert.ok(ratingChange(800, 1200) > ratingChange(1200, 800));
   assert.throws(() => ratingChange(-1, 1000));
   assert.equal(rankName(1900, 4), "Provisional");
-  assert.equal(rankName(1900, 5), "Kage");
+  assert.equal(rankName(100000, 5), "Kage");
   assert.equal(rankName(999, 5), "Initiate");
 });
 test("matching expands gradually and respects both players' windows", () => {

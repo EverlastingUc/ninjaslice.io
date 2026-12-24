@@ -17,14 +17,14 @@ test("elements use stable IDs and preserve the starting village", () => {
   assert.equal(starterElement("aquamarine"), "water");
   assert.equal(elementId("Water"), false);
   assert.throws(() => starterElement("unknown"));
-  const player = { village: "aquamarine", xp: "200" };
+  const player = { village: "aquamarine", xp: "300" };
   assert.throws(() => eligibleTrial(player, "water", []), /already unlocked/);
   assert.throws(
     () => eligibleTrial(player, "fire", ["fire"]),
     /already unlocked/,
   );
   assert.throws(
-    () => eligibleTrial({ ...player, xp: 199 }, "fire", []),
+    () => eligibleTrial({ ...player, xp: 299 }, "fire", []),
     /level 3/,
   );
   assert.doesNotThrow(() => eligibleTrial(player, "fire", []));

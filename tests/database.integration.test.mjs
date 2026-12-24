@@ -90,7 +90,7 @@ test(
       const elements = createElementStore(pool);
       await store.setup("777", "aquamarine", "Aiko", "Ren");
       await assert.rejects(() => elements.start("777", "fire"), /level 3/);
-      await pool.query("UPDATE ns_players SET xp=200 WHERE discord_id=$1", [
+      await pool.query("UPDATE ns_players SET xp=300 WHERE discord_id=$1", [
         "777",
       ]);
       const attempts = await Promise.allSettled([
@@ -193,6 +193,9 @@ test(
       assert.equal(moved.state.moveState.turns[0], 1);
       await store.setup("784", "flamecrest", "Aiko", "Ren");
       await store.setup("785", "aquamarine", "Mira", "Kai");
+      await pool.query("UPDATE ns_players SET xp=1000 WHERE discord_id=$1", [
+        "784",
+      ]);
       let ordered = await store.begin("784", "785");
       ordered = await store.respond(ordered.id, "785", true);
       ordered = await store.act(ordered.id, "784", 0, "fire_flare_step");

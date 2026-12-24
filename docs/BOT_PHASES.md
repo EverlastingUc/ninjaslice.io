@@ -50,3 +50,12 @@ The renderer uses original procedural artwork and needs no image service. Names 
 - /help displays the paginated command guide. /rating explains ELO and rank thresholds.
 - Ranked wins and losses update ELO after completed ranked duels. Wild and unranked battles do not change ELO.
 - Run migrations and re-register slash commands after updating. Live Discord rendering still requires verification.
+
+## Level progression and ranked ladder
+
+- Level L to L+1 costs 100 × L XP. Lifetime XP at level L starts at 50 × L × (L−1).
+- Migration 010 converts existing XP to preserve the old level and proportional progress, with an adjustment recorded in the XP ledger. Back up the database before migration.
+- Elemental moves unlock at levels 1, 3, 5, 8 and 15. Finishers have eight following turns of cooldown. Existing active battles retain their previous move rules.
+- The ranked ladder has 20 named ranks, from Initiate to Kage at 100,000 ELO. Five placement matches are required. /rating displays the thresholds.
+- Battle messages show the PNG and buttons with the status and action log inside the image. Discord text outside the embed is cleared.
+- Run migrations, register commands and restart the bot after updating.

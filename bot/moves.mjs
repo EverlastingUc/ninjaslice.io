@@ -196,10 +196,24 @@ export const moves = Object.freeze([
     minVersion: 2,
   },
 ]);
-export function movesFor(element, version = 2) {
+// Each element has four core moves followed by its mobility/control move.
+const unlockLevels = [1, 3, 8, 15, 5];
+export function requiredLevel(move) {
+  const index = moves
+    .filter((m) => m.element === move.element)
+    .findIndex((m) => m.id === move.id);
+  return unlockLevels[index] ?? Infinity;
+}
+export function movesFor(element, version = 2, level = Infinity) {
   return moves.filter(
-    (move) => move.element === element && (move.minVersion ?? 1) <= version,
+    (move) =>
+      move.element === element &&
+      (move.minVersion ?? 1) <= version &&
+      (version < 3 || requiredLevel(move) <= level),
   );
+}
+export function moveCooldownLength(move, version = 2) {
+  return version >= 3 && move.effect === "finish" ? 8 : move.cooldown;
 }
 export function moveById(id) {
   return moves.find((move) => move.id === id) ?? null;
@@ -211,7 +225,7 @@ export function moveCooldown(state, actor, id) {
     : 0;
 }
 export function enableMoves(state) {
-  state.moveVersion = 2;
+  state.moveVersion = 3;
   state.moveState = { turns: [0, 0], readyAt: [{}, {}], marks: [{}, {}] };
   return enableOrder(state);
 }
@@ -222,13 +236,20 @@ export function selectMove(state, actor, action) {
   if (
     !move ||
     move.element !== state.elements?.[actor] ||
-    (move.minVersion ?? 1) > state.moveVersion
+    (move.minVersion ?? 1) > state.moveVersion ||
+    (state.moveVersion >= 3 &&
+      requiredLevel(move) > (state.levels?.[actor] ?? 1))
   )
     throw new Error("Invalid elemental move.");
   return move;
 }
 export function validateMove(state, actor, move) {
   if (!move) throw new Error("Invalid elemental move.");
+  if (
+    state.moveVersion >= 3 &&
+    requiredLevel(move) > (state.levels?.[actor] ?? 1)
+  )
+    throw new Error("Move level requirement not met.");
   if (state.energy[actor] < move.cost)
     throw new Error("Not enough energy. Use Focus.");
   if (moveCooldown(state, actor, move.id) > 0)
@@ -237,7 +258,8 @@ export function validateMove(state, actor, move) {
 export function finishMoveTurn(state, actor, move) {
   const timing = state.moveState;
   if (move)
-    timing.readyAt[actor][move.id] = timing.turns[actor] + move.cooldown + 1;
+    timing.readyAt[actor][move.id] =
+      timing.turns[actor] + moveCooldownLength(move, state.moveVersion) + 1;
   timing.turns[actor]++;
 }
 export function describeMove(move) {
@@ -261,10 +283,12 @@ export function describeMove(move) {
                     : "direct hit";
   return (
     move.name +
+    " · Lv " +
+    requiredLevel(move) +
     " · " +
     move.cost +
     " energy · cooldown " +
-    move.cooldown +
+    moveCooldownLength(move, 3) +
     " · " +
     (move.damage ? move.damage + " base damage · " : "") +
     effect

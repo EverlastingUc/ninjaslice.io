@@ -1,3 +1,4 @@
+import { levelInfo } from "./progression.mjs";
 import { escapeMarkdown } from "discord.js";
 import { profileColors } from "./profile-style.mjs";
 import { villages } from "./game.mjs";
@@ -15,10 +16,8 @@ const number = new Intl.NumberFormat("en-US");
 export function buildProfileEmbed(player, stats, ranking, user) {
   const village = villages.find((entry) => entry.id === player.village);
   const element = village?.element ?? "Unknown";
-  const xp = BigInt(player.xp);
-  const level = xp / 100n + 1n;
-  const progress = Number(xp % 100n);
-  const filled = Math.floor(progress / 10);
+  const { level, progress, required } = levelInfo(player.xp);
+  const filled = Number((progress * 10n) / required);
   const rating = ranking?.rating ?? INITIAL_RATING;
   const matches = ranking?.matches ?? 0;
   const rank = rankName(rating, matches);
@@ -37,7 +36,9 @@ export function buildProfileEmbed(player, stats, ranking, user) {
       "\n" +
       "**" +
       progress +
-      " / 100 XP** to next level" +
+      " / " +
+      number.format(required) +
+      " XP** to next level" +
       (player.profile_motto
         ? "\n\n" + escapeMarkdown(player.profile_motto)
         : ""),

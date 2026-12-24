@@ -1,3 +1,4 @@
+import { levelInfo } from "./progression.mjs";
 import { enemyDamage } from "./encounters.mjs";
 import { randomInt } from "node:crypto";
 import { advanceOrder, changeSpeed, evadeHit } from "./turn-order.mjs";
@@ -35,8 +36,7 @@ export function rewardPeriod(type, date = new Date()) {
   return d.toISOString().slice(0, 10);
 }
 export function level(xp) {
-  if (!Number.isSafeInteger(xp) || xp < 0) throw new Error("Invalid XP");
-  return 1 + Math.floor(xp / 100);
+  return levelInfo(xp).level;
 }
 export function newBattle(kind, enemy = "Mist Wolf") {
   if (!["wild", "duel"].includes(kind)) throw new Error("Invalid battle");
