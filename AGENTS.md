@@ -290,3 +290,10 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Element icons appear in profile embeds, village and element views, battle participant fields and elemental move buttons. The first help page previews all 11.
 - Dark, Fairy and Dragon are preview-only until their game rules are implemented.
 - npm run check passed with 80 tests and 4 PostgreSQL tests skipped. Live Discord rendering still requires a bot restart and visual verification.
+
+### Farm and account controls
+
+- Added two timed farm plots and private farm commands. Crops prepare existing battle supplies without direct currency, XP or shard grants.
+- Added a confirmed progress reset that preserves rank, village, unlocks and claims. Deletion retains minimal reward receipts and cooldowns to limit repeat claims.
+- Added migration 012 and PostgreSQL concurrency checks. Live Discord registration and rendering remain to be verified on the user's PC.
+- Dark Underworld is a proposed name. Legendary events and Dragon's Tooth encounters remain design work.
