@@ -1,15 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { maxHpForLevel } from "../bot/progression.mjs";
+import { maxHpForLevel, levelInfo, levelStart } from "../bot/progression.mjs";
 import { newBattle, resolveItem } from "../bot/game.mjs";
 import { guardianTurn } from "../bot/world-store.mjs";
 
-test("HP grows by ten percent of base per level", () => {
+test("HP follows the same deterministic curve for every player", () => {
   assert.equal(maxHpForLevel(1), 100);
-  assert.equal(maxHpForLevel(2), 110);
-  assert.equal(maxHpForLevel(10), 190);
-  assert.equal(maxHpForLevel(3, 60), 72);
-  assert.equal(maxHpForLevel(3, 1000), 1200);
+  assert.equal(maxHpForLevel(2), 120);
+  assert.equal(maxHpForLevel(3), 320);
+  assert.equal(maxHpForLevel(4), 700);
+  assert.ok(Number.isSafeInteger(maxHpForLevel(100000)));
+  assert.throws(() => maxHpForLevel(100001), RangeError);
   assert.throws(() => maxHpForLevel(0), RangeError);
 });
 
@@ -39,4 +40,13 @@ test("healing respects the battle's snapshotted maximum", () => {
   );
   assert.ok(guardian.hp <= 1200);
   assert.ok(guardian.hp > 1000);
+});
+
+test("level is capped even with excess XP", () => {
+  assert.deepEqual(levelInfo(levelStart(100000) + 999999999n), {
+    level: 100000,
+    progress: 0n,
+    required: 0n,
+  });
+  assert.equal(levelInfo(levelStart(100000) - 1n).level, 99999);
 });

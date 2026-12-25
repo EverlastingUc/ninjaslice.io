@@ -603,9 +603,21 @@ export function renderProfileCard(player, stats, ranking, user) {
   const { level, progress, required } = levelInfo(player.xp);
   c.text("MAX HP " + maxHpForLevel(level), 144, 116, ink, 23);
   c.text("LEVEL " + level, 10, 136, light);
-  c.text(progress + " / " + required + " XP", 150, 136, light, 23);
+  c.text(
+    required ? progress + " / " + required + " XP" : "MAX LEVEL",
+    150,
+    136,
+    light,
+    23,
+  );
   c.rect(10, 147, 280, 7, ink);
-  c.rect(11, 148, Number((progress * 278n) / required), 5, accent);
+  c.rect(
+    11,
+    148,
+    required ? Number((progress * 278n) / required) : 278,
+    5,
+    accent,
+  );
   c.text(
     "WINS " + stats.wins + "   LOSSES " + stats.losses,
     10,

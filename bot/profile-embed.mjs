@@ -20,7 +20,7 @@ export function buildProfileEmbed(player, stats, ranking, user) {
     ? user.element[0].toUpperCase() + user.element.slice(1)
     : (village?.element ?? "Unknown");
   const { level, progress, required } = levelInfo(player.xp);
-  const filled = Number((progress * 10n) / required);
+  const filled = required ? Number((progress * 10n) / required) : 10;
   const rating = ranking?.rating ?? INITIAL_RATING;
   const matches = ranking?.matches ?? 0;
   const rank = rankName(rating, matches);
@@ -41,11 +41,13 @@ export function buildProfileEmbed(player, stats, ranking, user) {
       "▰".repeat(filled) +
       "▱".repeat(10 - filled) +
       "\n" +
-      "**" +
-      progress +
-      " / " +
-      number.format(required) +
-      " XP** to next level" +
+      (required
+        ? "**" +
+          progress +
+          " / " +
+          number.format(required) +
+          " XP** to next level"
+        : "**Maximum level reached**") +
       (player.profile_motto
         ? "\n\n" + escapeMarkdown(player.profile_motto)
         : ""),

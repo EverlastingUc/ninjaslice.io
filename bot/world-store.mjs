@@ -120,7 +120,14 @@ export function guardianTurn(state, action) {
   if (action === "tonic")
     s.hp = Math.min(
       s.playerMaxHp ?? 1000,
-      s.hp + (s.maxHp === 100000 ? 500 : 250),
+      s.hp +
+        (s.hpScaleVersion === 2
+          ? s.maxHp === 100000
+            ? 50
+            : 25
+          : s.maxHp === 100000
+            ? 500
+            : 250),
     );
   s.enemyHp = Math.max(0, s.enemyHp - damage);
   s.turn++;
@@ -135,8 +142,9 @@ export function guardianTurn(state, action) {
             : 80) * (action === "guard" ? 0.4 : 1),
       )
     : 0;
-  s.hp = Math.max(0, s.hp - incoming);
-  s.log = damage + " damage dealt. " + incoming + " damage received.";
+  const applied = s.hpScaleVersion === 2 ? Math.round(incoming / 10) : incoming;
+  s.hp = Math.max(0, s.hp - applied);
+  s.log = damage + " damage dealt. " + applied + " damage received.";
   return s;
 }
 export function createWorldStore(pool) {
@@ -366,10 +374,11 @@ export function createWorldStore(pool) {
               ? 15000
               : 3000;
         const playerLevel = level(player.xp);
-        const playerMaxHp = maxHpForLevel(playerLevel, 1000);
+        const playerMaxHp = maxHpForLevel(playerLevel);
         const state = {
           hp: playerMaxHp,
           playerMaxHp,
+          hpScaleVersion: 2,
           enemyHp: maxHp,
           maxHp,
           guardianLevel:

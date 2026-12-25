@@ -1,3 +1,5 @@
+export const MAX_LEVEL = 100000;
+
 // Level L begins at 50 * L * (L - 1) lifetime XP.
 // Advancing from L to L+1 costs 100 * L XP.
 export function levelStart(level) {
@@ -16,13 +18,10 @@ export function levelInfo(value) {
     throw new RangeError("Invalid XP.");
   const xp = BigInt(value);
   if (xp < 0n) throw new RangeError("Invalid XP.");
+  if (xp >= levelStart(MAX_LEVEL))
+    return { level: MAX_LEVEL, progress: 0n, required: 0n };
   let low = 1,
-    high = 2;
-  while (levelStart(high) <= xp) {
-    low = high;
-    high *= 2;
-    if (!Number.isSafeInteger(high)) throw new RangeError("XP too large.");
-  }
+    high = MAX_LEVEL;
   while (low + 1 < high) {
     const mid = Math.floor((low + high) / 2);
     if (levelStart(mid) <= xp) low = mid;
@@ -35,17 +34,19 @@ export function levelInfo(value) {
   };
 }
 
-// Each level adds 10% of the mode's base HP. Battle snapshots retain this
-// maximum so a level-up during a fight cannot change its outcome.
+// A deterministic quadratic curve: level 1 = 100, 2 = 120, 3 = 320.
+// Every player at the same level receives the same maximum HP.
 export function maxHpForLevel(level, base = 100) {
   if (
     !Number.isSafeInteger(level) ||
     level < 1 ||
+    level > MAX_LEVEL ||
     !Number.isSafeInteger(base) ||
     base < 1
   )
     throw new RangeError("Invalid HP level or base.");
-  const hp = BigInt(base) + (BigInt(base) * BigInt(level - 1)) / 10n;
+  const n = BigInt(level - 1);
+  const hp = (BigInt(base) * (100n + 20n * n + 90n * n * (n - 1n))) / 100n;
   if (hp > BigInt(Number.MAX_SAFE_INTEGER))
     throw new RangeError("HP too large.");
   return Number(hp);
