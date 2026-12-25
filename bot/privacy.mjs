@@ -6,6 +6,7 @@ const ownedTables = [
   "ns_ledger",
   "ns_quest_progress",
   "ns_inventory",
+  "ns_attack_levels",
   "ns_item_events",
   "ns_rank_queue",
   "ns_rankings",
@@ -141,6 +142,7 @@ export function createPrivacyStore(pool) {
             ],
           ],
         );
+        await c.query("DELETE FROM ns_attack_levels WHERE discord_id=$1", [id]);
         await c.query("DELETE FROM ns_farm_plots WHERE discord_id=$1", [id]);
         await c.query("DELETE FROM ns_rank_queue WHERE discord_id=$1", [id]);
         return true;

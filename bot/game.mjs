@@ -1,3 +1,4 @@
+import { attackDamage } from "./attack-levels.mjs";
 import { advanceEnemyAI } from "./enemy-ai.mjs";
 import { levelInfo } from "./progression.mjs";
 import { enemyDamage } from "./encounters.mjs";
@@ -151,7 +152,10 @@ export function resolveTurn(
   if (move) {
     next.energy[actor] -= move.cost;
     const marks = next.moveState.marks[target];
-    let damage = move.damage;
+    let damage = attackDamage(
+      move.damage,
+      next.attackLevels?.[actor]?.[move.id] ?? 1,
+    );
     const consumesMark =
       move.effect === "finish" &&
       (move.mark === "burn" && next.moveVersion < 2

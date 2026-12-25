@@ -312,3 +312,11 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - /battle-resume restores unexpired regular battles. /world battle restores the caller's guardian encounter.
 - Wild encounters persist telegraphed enemy intent. Run npm run check and PostgreSQL integration tests.
 - See docs/SOLO_DRAGON.md for the solo flow and verification.
+
+### Attack upgrades
+
+- Added per-move levels, Uncommon Element Shard spending, /move-upgrade and /moves upgrade details. New regular and ranked battles snapshot attack levels.
+- Level 1 to 2 costs 250 shards. Later costs use a provisional 250 × current level squared curve, with a provisional level 100 cap and 2% base damage per level. Utility moves are unchanged.
+- Migration 017 adds persistent levels and an upgrade ledger reason. Account reset and deletion remove attack levels.
+- npm run check passed with 96 tests and 4 skipped. The PostgreSQL integration suite passed separately, including concurrent upgrade spending.
+- Reward rates and high-level combat scaling need further balancing. Restart and register commands after migration.

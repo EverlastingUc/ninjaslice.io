@@ -271,6 +271,16 @@ export const commands = [
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false),
   new SlashCommandBuilder()
+    .setName("move-upgrade")
+    .setDescription("Upgrade a damaging move using Element Shards")
+    .addStringOption((o) =>
+      o
+        .setName("move")
+        .setDescription("Move ID shown in /moves")
+        .setRequired(true)
+        .setAutocomplete(true),
+    ),
+  new SlashCommandBuilder()
     .setName("moves")
     .setDescription("View your equipped elemental moves and cooldowns"),
   new SlashCommandBuilder()

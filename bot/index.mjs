@@ -1,3 +1,5 @@
+import { createAttackStore } from "./attack-store.mjs";
+import { attackUpgradeCost, SHARD_RARITY } from "./attack-levels.mjs";
 import { createWorldStore, WorldError } from "./world-store.mjs";
 import {
   fangFile,
@@ -65,6 +67,7 @@ if (!process.env.DISCORD_BOT_TOKEN)
   throw new Error("DISCORD_BOT_TOKEN is required.");
 const pool = createPool();
 const store = createStore(pool);
+const attackStore = createAttackStore(pool);
 const practiceStore = createPracticeStore(pool);
 const companionStore = createCompanionStore(pool);
 const privacyStore = createPrivacyStore(pool);
@@ -336,6 +339,8 @@ const publicErrors = new Set([
   "Finish your active battles before deleting your account.",
   "Export too large.",
   "Invalid elemental move.",
+  "Choose an unlocked damaging move of your equipped element.",
+  "Attack is already at maximum level.",
   "This move is on cooldown.",
   "Move level requirement not met.",
   "Unknown element.",
@@ -434,6 +439,25 @@ client.once(Events.ClientReady, (c) => {
 client.on(Events.InteractionCreate, async (i) => {
   const started = Date.now();
   let failed = false;
+  if (i.isAutocomplete() && i.commandName === "move-upgrade") {
+    try {
+      const s = await elementStore.status(i.user.id);
+      const search = i.options.getFocused().toLowerCase();
+      await i.respond(
+        movesFor(s.equipped, 4)
+          .filter(
+            (m) =>
+              m.damage > 0 &&
+              (m.name.toLowerCase().includes(search) || m.id.includes(search)),
+          )
+          .map((m) => ({ name: m.name, value: m.id }))
+          .slice(0, 25),
+      );
+    } catch {
+      await i.respond([]).catch(() => {});
+    }
+    return;
+  }
   if (!i.isChatInputCommand() && !i.isButton() && !i.isStringSelectMenu())
     return;
   if (!i.isChatInputCommand() && !i.customId.startsWith("ns:")) return;
@@ -771,13 +795,46 @@ client.on(Events.InteractionCreate, async (i) => {
             (await chatXp.enabled(i.guildId)) +
             ". Use /chatxp to change it.",
         );
+      } else if (name === "move-upgrade") {
+        const result = await attackStore.upgrade(
+          id,
+          i.options.getString("move", true),
+        );
+        await i.editReply(
+          result.name +
+            " upgraded to Lv. " +
+            result.level +
+            " for " +
+            result.cost +
+            " Element Shards.",
+        );
       } else if (name === "moves") {
         const s = await elementStore.status(id);
+        const levels = await attackStore.levels(id);
         await i.editReply(
           "Equipped: " +
             withEmoji(s.equipped, s.equipped) +
             "\n" +
-            movesFor(s.equipped, 4).map(describeMove).join("\n"),
+            movesFor(s.equipped, 4)
+              .map((m) => {
+                const level = levels[m.id] ?? 1;
+                const cost = attackUpgradeCost(level);
+                return (
+                  describeMove(m) +
+                  " · ID: " +
+                  m.id +
+                  " · Lv. " +
+                  level +
+                  (m.damage > 0
+                    ? " · Next: " +
+                      (cost ?? "MAX") +
+                      " " +
+                      SHARD_RARITY +
+                      " shards"
+                    : "")
+                );
+              })
+              .join("\n"),
         );
       } else if (name === "element") {
         const action = i.options.getSubcommand();

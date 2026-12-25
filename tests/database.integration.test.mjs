@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { createAttackStore } from "../bot/attack-store.mjs";
 import { createWorldStore } from "../bot/world-store.mjs";
 import {
   elements as worldElements,
@@ -104,6 +105,7 @@ test(
         "014_legendary_elements.sql",
         "015_cooperative_raids.sql",
         "016_retire_shared_dragon_raids.sql",
+        "017_attack_levels.sql",
       ]) {
         await pool.query(
           await readFile(
@@ -114,6 +116,20 @@ test(
       }
       const store = createStore(pool);
       const elements = createElementStore(pool);
+      await store.setup("993", "aquamarine", "Aiko", "Ren");
+      await pool.query(
+        "INSERT INTO ns_inventory(discord_id,item_id,quantity) VALUES ('993','element_shard',250)",
+      );
+      const attacks = createAttackStore(pool);
+      const upgrades = await Promise.allSettled([
+        attacks.upgrade("993", "water_ritual_fang"),
+        attacks.upgrade("993", "water_ritual_fang"),
+      ]);
+      assert.equal(upgrades.filter((r) => r.status === "fulfilled").length, 1);
+      assert.equal((await attacks.levels("993")).water_ritual_fang, 2);
+      assert.equal((await createElementStore(pool).status("993")).shards, 0);
+      await assert.rejects(() => attacks.upgrade("993", "invalid"));
+
       await store.setup("777", "aquamarine", "Aiko", "Ren");
       await assert.rejects(() => elements.start("777", "fire"), /level 3/);
       await pool.query("UPDATE ns_players SET xp=300 WHERE discord_id=$1", [
@@ -482,7 +498,11 @@ test(
         for (let t = 0; t < 30; t++) {
           const s = (await world.status("993")).state;
           const action =
-            s.hp <= 500 ? "tonic" : s.energy < 15 ? "draught" : "sword";
+            s.hp <= (s.playerMaxHp ?? 1000) / 2
+              ? "tonic"
+              : s.energy < 15
+                ? "draught"
+                : "sword";
           b = await world.act("993", t, action);
           if (b.finished) break;
         }

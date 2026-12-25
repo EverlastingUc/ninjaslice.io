@@ -61,6 +61,19 @@ export async function snapshotBattlePortraits(c, ids, state) {
     )
   ).rows;
   const players = ids.map((id) => rows.find((row) => row.discord_id === id));
+  const upgrades = (
+    await c.query(
+      "SELECT discord_id,move_id,level FROM ns_attack_levels WHERE discord_id=ANY($1::text[])",
+      [ids],
+    )
+  ).rows;
+  state.attackLevels = ids.map((id) =>
+    Object.fromEntries(
+      upgrades
+        .filter((row) => row.discord_id === id)
+        .map((row) => [row.move_id, row.level]),
+    ),
+  );
   state.names = players.map((p) => p?.fighter ?? "Ninja");
   state.levels = players.map((p) => levelInfo(p?.xp ?? 0).level);
   state.maxHp ??= [100, state.kind === "wild" ? 60 : 100];
