@@ -18,7 +18,12 @@ import {
   MessageFlags,
   PermissionFlagsBits,
 } from "discord.js";
-import { emojiOption, emojiPreview, withEmoji } from "./discord-emoji.mjs";
+import {
+  emojiOption,
+  emojiPreviewGroups,
+  itemEmojiName,
+  withEmoji,
+} from "./discord-emoji.mjs";
 import { renderProfileCard } from "./battle-art.mjs";
 import { buildBattleEmbed } from "./battle-embed.mjs";
 import { buildProfileEmbed } from "./profile-embed.mjs";
@@ -487,13 +492,19 @@ client.on(Events.InteractionCreate, async (i) => {
           await i.editReply("Arrived at " + p.name + ".");
         } else if (action === "gather") {
           const item = await worldStore.gather(id);
-          await i.editReply("Collected " + items[item].name + ".");
+          await i.editReply(
+            "Collected " +
+              withEmoji(itemEmojiName(item), items[item].name) +
+              ".",
+          );
         } else if (action === "forge") {
           const item = await worldStore.craft(
             id,
             i.options.getString("step", true),
           );
-          await i.editReply("Crafted " + items[item].name + ".");
+          await i.editReply(
+            "Crafted " + withEmoji(itemEmojiName(item), items[item].name) + ".",
+          );
         } else if (action === "event") {
           const end = await worldStore.event(
             id,
@@ -799,7 +810,7 @@ client.on(Events.InteractionCreate, async (i) => {
             "Starting element: " +
             withEmoji(s.starter, s.starter) +
             "\n" +
-            withEmoji("shard", "Element Shards") +
+            withEmoji("element_shard", "Element Shards") +
             ": " +
             s.shards +
             "\nEquipped: " +
@@ -811,7 +822,7 @@ client.on(Events.InteractionCreate, async (i) => {
             ". Unlock cost: " +
             ELEMENT_SHARD_COST +
             " " +
-            withEmoji("shard", "shards") +
+            withEmoji("element_shard", "shards") +
             ". Earn 1 per wild win or 3 from /daily.\n" +
             trials
               .map(
@@ -958,7 +969,14 @@ client.on(Events.InteractionCreate, async (i) => {
         const list = await questStore.inventory(id);
         await i.editReply(
           list.length
-            ? list.map((item) => item.name + " × " + item.quantity).join("\n")
+            ? list
+                .map((item) =>
+                  withEmoji(
+                    itemEmojiName(item.item_id),
+                    item.name + " × " + item.quantity,
+                  ),
+                )
+                .join("\n")
             : "Inventory is empty. Complete /quests to earn items.",
         );
       } else if (name === "quest") {
@@ -1019,12 +1037,12 @@ client.on(Events.InteractionCreate, async (i) => {
                 .join("\n"),
               ...(page === 1
                 ? {
-                    fields: [
-                      {
-                        name: "Application emoji preview",
-                        value: emojiPreview(),
-                      },
-                    ],
+                    fields: emojiPreviewGroups().map((value, index) => ({
+                      name: ["Element symbols", "Fangs", "Items and shards"][
+                        index
+                      ],
+                      value,
+                    })),
                   }
                 : {}),
               footer: {
@@ -1135,7 +1153,7 @@ client.on(Events.InteractionCreate, async (i) => {
                 reward.coins +
                 " Ninja Coins." +
                 (name === "daily"
-                  ? " +3 " + withEmoji("shard", "Element Shards") + "."
+                  ? " +3 " + withEmoji("element_shard", "Element Shards") + "."
                   : "")
             : "Already claimed for this UTC period.",
         );
