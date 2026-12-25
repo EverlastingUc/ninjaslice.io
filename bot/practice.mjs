@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { lockPlayers, transaction } from "./db.mjs";
-export const practiceActions = ["attack", "guard", "focus", "skill"];
+export const practiceActions = ["attack", "guard", "skill"];
 export function newPractice() {
   return {
     hp: 100,
@@ -12,11 +12,14 @@ export function newPractice() {
   };
 }
 export function practiceTurn(state, action) {
-  if (state.status !== "active" || !practiceActions.includes(action))
+  if (
+    state.status !== "active" ||
+    (!practiceActions.includes(action) && action !== "focus")
+  )
     throw new Error("Invalid practice action.");
   const s = structuredClone(state);
   if (action === "skill" && s.energy < 10)
-    throw new Error("Not enough energy. Use Focus.");
+    throw new Error("Not enough energy. Use Guard to recover energy.");
   s.turn++;
   if (action === "attack" || action === "skill") {
     const damage = action === "skill" ? 24 : 16;
@@ -26,7 +29,11 @@ export function practiceTurn(state, action) {
   } else if (action === "focus") {
     s.energy = Math.min(30, s.energy + 10);
     s.log = "Energy restored.";
-  } else s.log = "Guard prepared.";
+  } else {
+    const recovered = Math.min(10, 30 - s.energy);
+    s.energy += recovered;
+    s.log = "Guard prepared. Energy restored: " + recovered + ".";
+  }
   if (!s.dummy) s.status = "won";
   else {
     const damage = action === "guard" ? 4 : 10;

@@ -72,7 +72,7 @@ export function worldMap(data, region) {
 export function guardianMessage(id, battle) {
   const s = battle.state;
   const finished = battle.finished || s.hp <= 0 || s.enemyHp <= 0;
-  const buttons = ["strike", "sword", "guard", "tonic", "focus", "draught"];
+  const buttons = ["strike", "sword", "guard", "tonic", "draught"];
   const rows = finished
     ? []
     : [buttons.slice(0, 3), buttons.slice(3)].map((group) =>
@@ -87,7 +87,6 @@ export function guardianMessage(id, battle) {
                   sword: "Sword",
                   strike: "Strike",
                   guard: "Guard",
-                  focus: "Focus",
                 }[action],
               )
               .setStyle(

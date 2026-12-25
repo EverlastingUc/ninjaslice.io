@@ -136,7 +136,7 @@ export function resolveTurn(
   } else if (!["attack", "skill", "guard", "focus"].includes(action)) {
     throw new Error("Invalid action");
   } else if (action === "skill" && next.energy[actor] < 10) {
-    throw new Error("Not enough energy. Use Focus.");
+    throw new Error("Not enough energy. Use Guard to recover energy.");
   }
   tickMarks(next, next.moveVersion >= 2 ? target : actor);
   const burn = burnTick(next, actor);
@@ -256,7 +256,12 @@ export function resolveTurn(
     }
   } else if (action === "guard") {
     next.guards[actor] = true;
-    next.log = "Guard reduces the next incoming hit.";
+    const recovered = Math.max(0, Math.min(10, 30 - next.energy[actor]));
+    next.energy[actor] += recovered;
+    next.log =
+      "Guard reduces the next incoming hit. Recovered " +
+      recovered +
+      " energy.";
   } else {
     next.energy[actor] = Math.min(30, next.energy[actor] + 10);
     next.log = "Focus restored energy.";

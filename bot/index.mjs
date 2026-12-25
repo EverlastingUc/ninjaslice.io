@@ -24,7 +24,7 @@ import {
   itemEmojiName,
   withEmoji,
 } from "./discord-emoji.mjs";
-import { renderProfileCard } from "./battle-art.mjs";
+import { renderBattle, renderProfileCard } from "./battle-art.mjs";
 import { buildBattleEmbed } from "./battle-embed.mjs";
 import { buildProfileEmbed } from "./profile-embed.mjs";
 import { createTelemetry } from "./telemetry.mjs";
@@ -175,9 +175,7 @@ function battleMessage(b) {
   const s = b.state;
   const actor = s.turn;
   const neutralActions =
-    s.moveVersion >= 1
-      ? ["attack", "guard", "focus"]
-      : ["attack", "skill", "guard", "focus"];
+    s.moveVersion >= 1 ? ["attack", "guard"] : ["attack", "skill", "guard"];
   const components =
     b.status === "complete"
       ? []
@@ -219,8 +217,14 @@ function battleMessage(b) {
       );
   }
   const embed = buildBattleEmbed(b);
-  const files = s.lastFangElement ? [fangFile(s.lastFangElement)] : [];
-  if (files.length) embed.setThumbnail("attachment://fang.webp");
+  const files = [
+    new AttachmentBuilder(renderBattle(b), { name: "battle.png" }),
+  ];
+  embed.setImage("attachment://battle.png");
+  if (s.lastFangElement) {
+    files.push(fangFile(s.lastFangElement));
+    embed.setThumbnail("attachment://fang.webp");
+  }
   return {
     content: null,
     components,
@@ -349,7 +353,7 @@ const publicErrors = new Set([
   "This invitation is unavailable.",
   "This battle is unavailable.",
   "It is not your turn or this button is stale.",
-  "Not enough energy. Use Focus.",
+  "Not enough energy. Use Guard to recover energy.",
   "Invalid action.",
   "Invalid starter selection.",
   "Unknown quest.",

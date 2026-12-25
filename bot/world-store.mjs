@@ -113,7 +113,8 @@ export function guardianTurn(state, action) {
     s.energy -= 15;
     damage = s.kage ? 12000 : Math.min(6000, 500 + s.level * 80);
   }
-  if (action === "focus") s.energy = Math.min(60, s.energy + 20);
+  if (action === "focus" || action === "guard")
+    s.energy = Math.min(60, s.energy + 20);
   if (action === "draught") s.energy = Math.min(60, s.energy + 40);
   if (action === "tonic")
     s.hp = Math.min(1000, s.hp + (s.maxHp === 100000 ? 500 : 250));

@@ -631,3 +631,274 @@ export function renderProfileCard(player, stats, ranking, user) {
   );
   return png(c.pixels, 300, 207, 3);
 }
+
+function creature(c, name, element) {
+  const accent = (palettes[element] ?? palettes.water)[5];
+  const P = (points, color) =>
+    c.poly(
+      points.map(([x, y]) => [214 + x, 43 + y]),
+      color,
+    );
+  const R = (x, y, w, h, color) => c.rect(214 + x, 43 + y, w, h, color);
+  if (name === "Mist Wolf" || name === "Briar Prowler") {
+    P(
+      [
+        [6, 30],
+        [0, 20],
+        [1, 13],
+        [10, 21],
+        [16, 18],
+        [30, 16],
+        [34, 7],
+        [38, 13],
+        [43, 6],
+        [44, 18],
+        [49, 24],
+        [46, 30],
+        [39, 32],
+        [36, 41],
+        [31, 42],
+        [31, 34],
+        [20, 35],
+        [16, 42],
+        [11, 42],
+        [13, 32],
+      ],
+      ink,
+    );
+    P(
+      [
+        [8, 26],
+        [16, 21],
+        [30, 19],
+        [35, 12],
+        [38, 18],
+        [42, 12],
+        [42, 21],
+        [46, 25],
+        [41, 29],
+        [34, 28],
+        [31, 33],
+        [18, 32],
+        [15, 38],
+        [14, 33],
+      ],
+      shade,
+    );
+    P(
+      [
+        [2, 17],
+        [9, 24],
+        [14, 26],
+        [8, 27],
+      ],
+      accent,
+    );
+    P(
+      [
+        [27, 20],
+        [35, 17],
+        [38, 22],
+        [34, 28],
+        [29, 26],
+      ],
+      accent,
+    );
+    R(39, 21, 3, 2, light);
+    R(45, 25, 3, 2, ink);
+  } else {
+    P(
+      [
+        [23, 22],
+        [7, 7],
+        [0, 11],
+        [3, 24],
+        [15, 31],
+        [5, 36],
+        [13, 40],
+        [24, 32],
+        [33, 40],
+        [43, 35],
+        [34, 30],
+        [47, 20],
+        [48, 8],
+        [39, 7],
+        [26, 22],
+      ],
+      ink,
+    );
+    P(
+      [
+        [21, 23],
+        [7, 11],
+        [4, 14],
+        [7, 23],
+        [18, 28],
+      ],
+      accent,
+    );
+    P(
+      [
+        [27, 23],
+        [40, 11],
+        [45, 12],
+        [43, 22],
+        [32, 28],
+      ],
+      accent,
+    );
+    P(
+      [
+        [18, 31],
+        [10, 36],
+        [15, 37],
+        [24, 30],
+        [32, 37],
+        [38, 35],
+        [29, 30],
+      ],
+      shade,
+    );
+    c.ellipse(238, 68, 4, 10, dark);
+    R(21, 16, 2, 3, light);
+    R(26, 16, 2, 3, light);
+  }
+}
+
+function effect(c, element, actor = 0) {
+  const col = (palettes[element] ?? palettes.water)[5];
+  if (actor === 1) {
+    c.poly(
+      [
+        [177, 63],
+        [165, 67],
+        [168, 63],
+        [139, 77],
+        [146, 68],
+        [125, 75],
+        [144, 62],
+        [141, 66],
+        [165, 58],
+      ],
+      col,
+    );
+    c.poly(
+      [
+        [165, 65],
+        [143, 73],
+        [153, 66],
+      ],
+      light,
+    );
+    return;
+  }
+  c.poly(
+    [
+      [122, 73],
+      [135, 67],
+      [132, 72],
+      [159, 60],
+      [152, 69],
+      [174, 64],
+      [155, 75],
+      [159, 72],
+      [136, 82],
+    ],
+    col,
+  );
+  c.poly(
+    [
+      [133, 74],
+      [155, 67],
+      [145, 74],
+      [137, 77],
+    ],
+    light,
+  );
+  for (const [x, y] of [
+    [120, 67],
+    [164, 57],
+    [171, 78],
+    [129, 84],
+  ])
+    c.rect(x, y, 3, 2, col);
+}
+
+function hp(c, x, y, w, hp, max) {
+  c.rect(x, y, w, 5, ink);
+  const ratio = Math.max(0, Math.min(1, hp / max));
+  c.rect(
+    x + 1,
+    y + 1,
+    Math.floor((w - 2) * ratio),
+    3,
+    ratio > 0.5 ? "#4eaa69" : ratio > 0.2 ? "#d5a348" : "#c65a55",
+  );
+}
+
+export function renderBattle(battle) {
+  const s = battle.state;
+  const element =
+    villageElements[String(s.encounterVillage ?? "").toLowerCase()] ??
+    s.elements?.[0] ??
+    "water";
+  const theme = palettes[element] ? element : "water";
+  const c = canvas(300, 166);
+  scenery(c, theme);
+  if (
+    s.kind === "wild" &&
+    [
+      "Mist Wolf",
+      "Briar Prowler",
+      "Ember Moth",
+      "Fern Sprite",
+      "Storm Mote",
+    ].includes(s.enemy)
+  )
+    creature(c, s.enemy, theme);
+  else ninja(c, 222, 36, 0.85, s.elements?.[1] ?? theme);
+  ninja(c, 49, 54, 1.02, s.elements?.[0] ?? theme, true);
+  if (s.visualAction && !["guard", "focus", "item"].includes(s.visualAction))
+    effect(c, s.elements?.[s.visualActor ?? 0] ?? theme, s.visualActor ?? 0);
+  panel(c, 7, 7, 108, 24);
+  c.text(
+    s.kind === "wild" ? s.enemy : (s.names?.[1] ?? "Ninja 2"),
+    13,
+    12,
+    ink,
+    16,
+  );
+  c.text(s.levels?.[1] ? "LV " + s.levels[1] : "HP", 13, 22, ink);
+  hp(c, 42, 22, 63, s.hp[1], s.maxHp?.[1] ?? (s.kind === "wild" ? 60 : 100));
+  panel(c, 181, 101, 112, 24);
+  c.text(s.names?.[0] ?? "Your Ninja", 187, 106, ink, 16);
+  c.text(s.levels?.[0] ? "LV " + s.levels[0] : "HP", 187, 116, ink);
+  hp(c, 216, 116, 67, s.hp[0], s.maxHp?.[0] ?? 100);
+  panel(c, 3, 128, 294, 35);
+  c.text(
+    battle.status === "complete" ? "Battle complete" : s.log,
+    9,
+    134,
+    ink,
+    47,
+  );
+  const line = String(s.log ?? "")
+    .toUpperCase()
+    .slice(47, 94);
+  c.text(line, 9, 144, ink, 47);
+  c.text(
+    "ENERGY " +
+      s.energy[0] +
+      "/" +
+      Math.max(30, s.energy[0]) +
+      "   HP " +
+      s.hp[0] +
+      "/100  FOE " +
+      s.hp[1],
+    9,
+    154,
+    shade,
+    46,
+  );
+  return png(c.pixels, 300, 166, 3);
+}

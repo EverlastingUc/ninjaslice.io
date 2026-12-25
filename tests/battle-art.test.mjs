@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildBattleEmbed } from "../bot/battle-embed.mjs";
-import { renderProfileCard } from "../bot/battle-art.mjs";
+import { renderBattle, renderProfileCard } from "../bot/battle-art.mjs";
 import { newBattle } from "../bot/game.mjs";
 
 test("battle status is inside an embed without image attachments", () => {
@@ -30,4 +30,21 @@ test("profile card remains a PNG", () => {
     { name: "Ever" },
   );
   assert.equal(image.toString("ascii", 12, 16), "IHDR");
+});
+
+test("battle scenes render deterministic PNGs and reflect battle state", () => {
+  const battle = { state: newBattle("wild", "Mist Wolf"), status: "active" };
+  const image = renderBattle(battle);
+  assert.equal(image.toString("ascii", 12, 16), "IHDR");
+  assert.deepEqual(renderBattle(battle), image);
+  const changed = structuredClone(battle);
+  changed.state.hp[0] -= 20;
+  assert.notDeepEqual(renderBattle(changed), image);
+});
+
+test("battle art renders action effects for elemental scenes", () => {
+  const battle = { state: newBattle("wild", "Mist Wolf"), status: "active" };
+  battle.state.visualAction = "attack";
+  battle.state.visualActor = 0;
+  assert.equal(renderBattle(battle).toString("ascii", 12, 16), "IHDR");
 });
