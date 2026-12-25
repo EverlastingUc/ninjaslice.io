@@ -22,7 +22,7 @@ export function fangMessage(element) {
   return {
     embeds: [
       {
-        title: withEmoji(element, title),
+        title: withEmoji(element + "_fang", title),
         image: { url: "attachment://fang.webp" },
       },
     ],

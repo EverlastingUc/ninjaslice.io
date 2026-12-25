@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   applicationEmojis,
+  symbolEmojis,
+  fangEmojis,
+  shardEmoji,
   emojiId,
   emojiOption,
   emojiPreview,
@@ -15,7 +18,7 @@ test("application emoji IDs are unique and formatted for Discord", () => {
   assert.equal(ids.length, 11);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.every((id) => /^\d{17,20}$/.test(id)));
-  assert.equal(emojiText("Water"), "<:water:1585692064169861150>");
+  assert.equal(emojiText("Water"), "<:water_symbol:1585985005769719888>");
   assert.deepEqual(emojiOption("STEEL"), { id: applicationEmojis.steel });
 });
 
@@ -29,9 +32,15 @@ test("unknown and invalid names safely fall back to text", () => {
 });
 
 test("help preview contains every uploaded emoji", () => {
-  for (const name of Object.keys(applicationEmojis)) {
-    assert.ok(emojiPreview().includes(emojiText(name)));
+  assert.ok(emojiPreview().length <= 1024);
+  for (const name of Object.keys(symbolEmojis)) {
+    assert.ok(emojiPreview().includes(emojiText(name + "_symbol")));
   }
+  for (const name of Object.keys(fangEmojis)) {
+    assert.ok(emojiPreview().includes(emojiText(name + "_fang")));
+  }
+  assert.ok(emojiPreview().includes("<:shard:" + shardEmoji + ">"));
+  assert.equal(emojiText("dragon"), "<:dragon_fang:" + fangEmojis.dragon + ">");
 });
 
 test("battle embeds show the participant element when available", () => {

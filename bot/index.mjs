@@ -205,7 +205,9 @@ function battleMessage(b) {
               "ns:a:" + b.id + ":" + s.version + ":" + move.id,
               ButtonStyle.Secondary,
             ).setDisabled(cooldown > 0 || s.energy[actor] < move.cost);
-            const icon = emojiOption(move.element);
+            const icon = emojiOption(
+              move.id.endsWith("_fang") ? move.element + "_fang" : move.element,
+            );
             return icon ? moveButton.setEmoji(icon) : moveButton;
           }),
         ),
@@ -796,7 +798,9 @@ client.on(Events.InteractionCreate, async (i) => {
           const content =
             "Starting element: " +
             withEmoji(s.starter, s.starter) +
-            "\nElement Shards: " +
+            "\n" +
+            withEmoji("shard", "Element Shards") +
+            ": " +
             s.shards +
             "\nEquipped: " +
             withEmoji(s.equipped, s.equipped) +
@@ -806,7 +810,9 @@ client.on(Events.InteractionCreate, async (i) => {
             TRIAL_LEVEL +
             ". Unlock cost: " +
             ELEMENT_SHARD_COST +
-            " shards. Earn 1 per wild win or 3 from /daily.\n" +
+            " " +
+            withEmoji("shard", "shards") +
+            ". Earn 1 per wild win or 3 from /daily.\n" +
             trials
               .map(
                 (t) =>
@@ -1128,7 +1134,9 @@ client.on(Events.InteractionCreate, async (i) => {
                 " XP and " +
                 reward.coins +
                 " Ninja Coins." +
-                (name === "daily" ? " +3 Element Shards." : "")
+                (name === "daily"
+                  ? " +3 " + withEmoji("shard", "Element Shards") + "."
+                  : "")
             : "Already claimed for this UTC period.",
         );
       } else if (name === "battle-resume") {
