@@ -440,7 +440,36 @@ client.on(Events.InteractionCreate, async (i) => {
       await i.deferReply(
         ["privacy", "settings", "farm"].includes(name) ? privateReply : {},
       );
-      if (name === "fang") {
+      if (name === "dragon-spawn") {
+        const end = await worldStore.spawnDragon(
+          id,
+          i.options.getInteger("hours") ?? 1,
+        );
+        await i.editReply({
+          embeds: [
+            {
+              title: "Mythical Dragon Event",
+              description:
+                "The Dragon has awakened. Eligible players can enter Dragon Ruins and fight their own Dragon.\nEnds <t:" +
+                Math.floor(new Date(end).getTime() / 1000) +
+                ":R>.",
+            },
+          ],
+          allowedMentions: noMentions,
+        });
+      } else if (name === "dragon-stop") {
+        await worldStore.event(id, "dragon", 0);
+        await i.editReply("The Dragon event is closed.");
+      } else if (name === "dragon-status") {
+        const end = await worldStore.dragonEventStatus();
+        await i.editReply(
+          end
+            ? "Mythical Dragon event is open until <t:" +
+                Math.floor(new Date(end).getTime() / 1000) +
+                ":F>."
+            : "The Mythical Dragon event is closed.",
+        );
+      } else if (name === "fang") {
         await i.editReply(fangMessage(i.options.getString("element", true)));
       } else if (name === "world") {
         const action = i.options.getSubcommand();

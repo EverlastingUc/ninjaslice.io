@@ -4,11 +4,11 @@ Every player fights their own Mythical Dragon. There is no shared boss HP, team 
 
 ## Requirements
 
-Open the Dragon event with /world event as the configured NINJA_EVENT_ADMIN_ID. Each player needs Kage rank, a Samurai Sword, all eight normal guardian relics, Fairy Relic, Dark Relic and Dragon's Tooth. Bring at least five Field Tonics and two Focus Draughts.
+Set NINJA_EVENT_ADMIN_ID in the private .env to the authorized Discord user ID. Only that ID can use /dragon-spawn and /dragon-stop. Use /dragon-spawn hours:1 to open the event globally for the bot, and /dragon-status to check it. The duration defaults to one hour. /dragon-stop closes it early. The existing /world event owner command can also manage the Dragon event. Each player needs Kage rank, a Samurai Sword, all eight normal guardian relics, Fairy Relic, Dark Relic and Dragon's Tooth. Bring at least five Field Tonics and two Focus Draughts.
 
 Travel to dragon_ruins_dragon_shrine with /world travel, then use /world challenge element:dragon. The boss is Mythical rarity, level 100,000 and has 100,000 HP. Sword, Strike, Guard, Focus, Field Tonic and Focus Draught are available through buttons. Each player can resume their own encounter with /world battle or abandon it with /world abandon.
 
-Victory grants the player's Mythical Dragon Bond and unlocks the Dragon element. The event must remain open during the fight.
+Victory grants the player's Mythical Dragon Bond and unlocks the Dragon element. The event must remain open during the fight. After it closes, players can abandon their unfinished encounter with /world abandon.
 
 ## Migration and testing
 

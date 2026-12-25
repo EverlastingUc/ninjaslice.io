@@ -9,6 +9,22 @@ import { quests } from "./quests.mjs";
 import { shopItems, MAX_PURCHASE } from "./shop.mjs";
 export const commands = [
   new SlashCommandBuilder()
+    .setName("dragon-spawn")
+    .setDescription("Event owner opens the solo Dragon event")
+    .addIntegerOption((o) =>
+      o
+        .setName("hours")
+        .setDescription("Event duration in hours, default 1")
+        .setMinValue(1)
+        .setMaxValue(168),
+    ),
+  new SlashCommandBuilder()
+    .setName("dragon-stop")
+    .setDescription("Event owner closes the Dragon event"),
+  new SlashCommandBuilder()
+    .setName("dragon-status")
+    .setDescription("Check the Dragon event schedule"),
+  new SlashCommandBuilder()
     .setName("battle-resume")
     .setDescription(
       "Recover your active battle after a restart or lost message",

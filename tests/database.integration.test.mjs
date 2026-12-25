@@ -507,7 +507,12 @@ test(
       const priorOwner = process.env.NINJA_EVENT_ADMIN_ID;
       process.env.NINJA_EVENT_ADMIN_ID = "999";
       try {
-        await world.event("999", "dragon", 1);
+        await world.event("999", "dragon", 0);
+        assert.equal(await world.dragonEventStatus(), null);
+        await assert.rejects(() => world.spawnDragon("998", 1), /event owner/);
+        const ends = await world.spawnDragon("999", 1);
+        assert.equal(+(await world.dragonEventStatus()), +ends);
+        await assert.rejects(() => world.spawnDragon("999", 1), /already open/);
         for (const id of ["881001", "881002"]) {
           await store.setup(id, "aquamarine", "Aiko", "Ren");
           await pool.query(

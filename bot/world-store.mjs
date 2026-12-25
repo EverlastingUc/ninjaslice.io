@@ -227,6 +227,33 @@ export function createWorldStore(pool) {
         return recipe.output;
       });
     },
+    async dragonEventStatus() {
+      return (
+        (
+          await pool.query(
+            "SELECT ends_at FROM ns_world_events WHERE element='dragon' AND ends_at>now()",
+          )
+        ).rows[0]?.ends_at ?? null
+      );
+    },
+    async spawnDragon(adminId, hours = 1) {
+      if (
+        !process.env.NINJA_EVENT_ADMIN_ID ||
+        adminId !== process.env.NINJA_EVENT_ADMIN_ID
+      )
+        throw new WorldError(
+          "Only the configured event owner can manage events.",
+        );
+      if (!Number.isInteger(hours) || hours < 1 || hours > 168)
+        throw new WorldError("Choose a duration between 1 and 168 hours.");
+      const r = await pool.query(
+        "INSERT INTO ns_world_events(element,ends_at) VALUES ('dragon',now()+$1*interval '1 hour') ON CONFLICT(element) DO UPDATE SET ends_at=EXCLUDED.ends_at WHERE ns_world_events.ends_at<=now() RETURNING ends_at",
+        [hours],
+      );
+      if (!r.rowCount)
+        throw new WorldError("The Dragon event is already open.");
+      return r.rows[0].ends_at;
+    },
     async event(adminId, element, hours) {
       if (
         !process.env.NINJA_EVENT_ADMIN_ID ||

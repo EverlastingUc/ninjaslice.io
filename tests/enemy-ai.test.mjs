@@ -53,4 +53,6 @@ test("solo Dragon and recovery commands are registered without shared raids", ()
     ),
   );
   assert.ok(commands.some((c) => c.name === "battle-resume"));
+  for (const name of ["dragon-spawn", "dragon-stop", "dragon-status"])
+    assert.ok(commands.some((c) => c.name === name));
 });
