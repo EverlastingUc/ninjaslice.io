@@ -2,7 +2,7 @@ import { profileColors } from "./profile-style.mjs";
 import { readFileSync, statSync } from "node:fs";
 import pngjs from "pngjs";
 import { validBackground } from "./profile-backgrounds.mjs";
-import { levelInfo } from "./progression.mjs";
+import { levelInfo, maxHpForLevel } from "./progression.mjs";
 import { rankName } from "./rank-rules.mjs";
 import { deflateSync } from "node:zlib";
 
@@ -601,6 +601,7 @@ export function renderProfileCard(player, stats, ranking, user) {
   c.text("ELO " + (ranking?.rating ?? 1000), 144, 94, ink, 23);
   c.text("COINS " + player.coins, 144, 105, ink, 23);
   const { level, progress, required } = levelInfo(player.xp);
+  c.text("MAX HP " + maxHpForLevel(level), 144, 116, ink, 23);
   c.text("LEVEL " + level, 10, 136, light);
   c.text(progress + " / " + required + " XP", 150, 136, light, 23);
   c.rect(10, 147, 280, 7, ink);
@@ -893,7 +894,9 @@ export function renderBattle(battle) {
       Math.max(30, s.energy[0]) +
       "   HP " +
       s.hp[0] +
-      "/100  FOE " +
+      "/" +
+      (s.maxHp?.[0] ?? 100) +
+      "  FOE " +
       s.hp[1],
     9,
     154,

@@ -11,7 +11,7 @@ export function chooseEnemyIntent(state) {
   if (
     pattern === "defensive" &&
     !guarding &&
-    state.hp[1] <= 30 &&
+    state.hp[1] <= (state.maxHp?.[1] ?? 60) / 2 &&
     turn % 3 !== 1
   )
     return "guard";

@@ -37,6 +37,8 @@ export function buildBattleEmbed(battle) {
         value:
           "HP · " +
           s.hp[i] +
+          " / " +
+          (s.maxHp?.[i] ?? (s.kind === "wild" && i === 1 ? 60 : 100)) +
           "\nEnergy · " +
           s.energy[i] +
           (s.levels?.[i] ? "\nLevel · " + s.levels[i] : ""),

@@ -1,7 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { startEnemyAI } from "./enemy-ai.mjs";
 import { changeShards, WILD_SHARDS, DAILY_SHARDS } from "./element-shards.mjs";
-import { levelInfo } from "./progression.mjs";
+import { levelInfo, maxHpForLevel } from "./progression.mjs";
 import { applyCompanion } from "./companions.mjs";
 import { enemies, encounter } from "./encounters.mjs";
 import { enableMoves } from "./moves.mjs";
@@ -63,6 +63,11 @@ export async function snapshotBattlePortraits(c, ids, state) {
   const players = ids.map((id) => rows.find((row) => row.discord_id === id));
   state.names = players.map((p) => p?.fighter ?? "Ninja");
   state.levels = players.map((p) => levelInfo(p?.xp ?? 0).level);
+  state.maxHp ??= [100, state.kind === "wild" ? 60 : 100];
+  for (let i = 0; i < players.length; i++) {
+    state.maxHp[i] = maxHpForLevel(state.levels[i]);
+    state.hp[i] = state.maxHp[i];
+  }
   if (!state.encounterVillage) state.encounterVillage = players[0]?.village;
 }
 export async function grant(c, id, xp, coins, reason) {
@@ -233,6 +238,8 @@ export function createStore(pool) {
         if (!p2) {
           state.names[1] = enemy.name;
           state.levels[1] = enemy.tier === "Veteran" ? 3 : 1;
+          state.maxHp[1] = maxHpForLevel(state.levels[1], 60);
+          state.hp[1] = state.maxHp[1];
         }
         enableMoves(state);
         await c.query(

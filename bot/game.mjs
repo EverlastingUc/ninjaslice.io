@@ -45,6 +45,7 @@ export function newBattle(kind, enemy = "Mist Wolf") {
     kind,
     enemy,
     hp: [100, kind === "wild" ? 60 : 100],
+    maxHp: [100, kind === "wild" ? 60 : 100],
     energy: [30, 30],
     guards: [false, false],
     turn: 0,
@@ -197,7 +198,10 @@ export function resolveTurn(
       );
       next.log += " Shield: " + next.effects.shield[actor] + ".";
     } else if (move.effect === "heal") {
-      const healed = Math.min(move.amount, 100 - next.hp[actor]);
+      const healed = Math.min(
+        move.amount,
+        (next.maxHp?.[actor] ?? 100) - next.hp[actor],
+      );
       next.hp[actor] += healed;
       next.log += " Restored " + healed + " HP.";
     } else if (landed && next.hp[target] > 0 && move.effect === "burn") {
@@ -249,7 +253,10 @@ export function resolveTurn(
         next.effects.charge[actor] = true;
         next.log += " Charged.";
       } else if (element === "grass") {
-        const healed = Math.min(ELEMENT_RULES.heal, 100 - next.hp[actor]);
+        const healed = Math.min(
+          ELEMENT_RULES.heal,
+          (next.maxHp?.[actor] ?? 100) - next.hp[actor],
+        );
         next.hp[actor] += healed;
         next.log += " Restored " + healed + " HP.";
       }
@@ -289,8 +296,9 @@ export function resolveItem(
   next.visualAction = "item";
   next.visualActor = 0;
   if (itemId === "field_tonic") {
-    if (next.hp[0] >= 100) throw new Error("HP is already full.");
-    next.hp[0] = Math.min(100, next.hp[0] + 20);
+    const maxHp = next.maxHp?.[0] ?? 100;
+    if (next.hp[0] >= maxHp) throw new Error("HP is already full.");
+    next.hp[0] = Math.min(maxHp, next.hp[0] + 20);
     next.log = "Used Field Tonic.";
   } else if (itemId === "focus_draught") {
     if (next.energy[0] >= 30) throw new Error("Energy is already full.");

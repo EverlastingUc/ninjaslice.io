@@ -1,5 +1,6 @@
 import { lockPlayers, transaction } from "./db.mjs";
 import { level } from "./game.mjs";
+import { maxHpForLevel } from "./progression.mjs";
 import { rankName } from "./rank-rules.mjs";
 import {
   allRegions,
@@ -117,7 +118,10 @@ export function guardianTurn(state, action) {
     s.energy = Math.min(60, s.energy + 20);
   if (action === "draught") s.energy = Math.min(60, s.energy + 40);
   if (action === "tonic")
-    s.hp = Math.min(1000, s.hp + (s.maxHp === 100000 ? 500 : 250));
+    s.hp = Math.min(
+      s.playerMaxHp ?? 1000,
+      s.hp + (s.maxHp === 100000 ? 500 : 250),
+    );
   s.enemyHp = Math.max(0, s.enemyHp - damage);
   s.turn++;
   const incoming = s.enemyHp
@@ -361,8 +365,11 @@ export function createWorldStore(pool) {
             : Object.hasOwn(legendary, element)
               ? 15000
               : 3000;
+        const playerLevel = level(player.xp);
+        const playerMaxHp = maxHpForLevel(playerLevel, 1000);
         const state = {
-          hp: 1000,
+          hp: playerMaxHp,
+          playerMaxHp,
           enemyHp: maxHp,
           maxHp,
           guardianLevel:
@@ -374,7 +381,7 @@ export function createWorldStore(pool) {
           rarity: element === "dragon" ? "Mythical" : "Legendary",
           energy: 60,
           turn: 0,
-          level: level(player.xp),
+          level: playerLevel,
           kage: Boolean(kage),
           sword,
           log: "Guardian challenge started.",
@@ -409,7 +416,7 @@ export function createWorldStore(pool) {
           await change(c, id, "focus_draught", -1, "use");
         }
         if (action === "tonic") {
-          if (battle.state.hp >= 1000)
+          if (battle.state.hp >= (battle.state.playerMaxHp ?? 1000))
             throw new WorldError("HP is already full.");
           await change(c, id, "field_tonic", -1, "use");
         }

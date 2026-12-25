@@ -1,5 +1,5 @@
 import { withEmoji } from "./discord-emoji.mjs";
-import { levelInfo } from "./progression.mjs";
+import { levelInfo, maxHpForLevel } from "./progression.mjs";
 import { escapeMarkdown } from "discord.js";
 import { profileColors } from "./profile-style.mjs";
 import { villages } from "./game.mjs";
@@ -53,6 +53,11 @@ export function buildProfileEmbed(player, stats, ranking, user) {
       { name: "Village", value: village?.name ?? player.village, inline: true },
       { name: "Element", value: withEmoji(element, element), inline: true },
       { name: "Rank", value: rank, inline: true },
+      {
+        name: "Max HP",
+        value: number.format(maxHpForLevel(level)),
+        inline: true,
+      },
       { name: "Wins", value: number.format(stats.wins), inline: true },
       { name: "Losses", value: number.format(stats.losses), inline: true },
       { name: "Win rate", value: stats.winRate + "%", inline: true },

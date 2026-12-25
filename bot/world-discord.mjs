@@ -110,7 +110,11 @@ export function guardianMessage(id, battle) {
               : "\nDefeat."
             : ""),
         fields: [
-          { name: "Your HP", value: s.hp + " / 1000", inline: true },
+          {
+            name: "Your HP",
+            value: s.hp + " / " + (s.playerMaxHp ?? 1000),
+            inline: true,
+          },
           {
             name: "Guardian HP",
             value: s.enemyHp + " / " + s.maxHp,

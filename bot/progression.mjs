@@ -34,3 +34,19 @@ export function levelInfo(value) {
     required: 100n * BigInt(low),
   };
 }
+
+// Each level adds 10% of the mode's base HP. Battle snapshots retain this
+// maximum so a level-up during a fight cannot change its outcome.
+export function maxHpForLevel(level, base = 100) {
+  if (
+    !Number.isSafeInteger(level) ||
+    level < 1 ||
+    !Number.isSafeInteger(base) ||
+    base < 1
+  )
+    throw new RangeError("Invalid HP level or base.");
+  const hp = BigInt(base) + (BigInt(base) * BigInt(level - 1)) / 10n;
+  if (hp > BigInt(Number.MAX_SAFE_INTEGER))
+    throw new RangeError("HP too large.");
+  return Number(hp);
+}
