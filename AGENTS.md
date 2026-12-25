@@ -305,10 +305,10 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - User-supplied Fang artwork lives in bot/assets/fangs. New battles use level-gated elemental moves.
 - Standard checks and a disposable PostgreSQL integration test cover the ritual. Live Discord rendering requires a bot restart and command registration.
 
-### Cooperative raids and recovery
+### Solo Dragon and recovery
 
-- Migration 015 adds persistent shared raids, action receipts and enrollment receipts. Raid rules are in bot/raid-rules.mjs and persistence is in bot/raid-store.mjs.
-- The event owner opens raids in a server. The cooperative raid is separate from the solo Dragon ritual.
-- Use /battle-resume for unexpired regular battles. Wild encounters persist telegraphed enemy intent.
-- Run npm run check and PostgreSQL integration tests. The integration test exercises 50 concurrent participants across independent store instances.
-- See docs/COOPERATIVE_RAIDS.md for setup, limitations, simulation and read-only economy audits.
+- Each player has an independent Mythical Dragon encounter through /world challenge. No shared Dragon HP or cooperative raid commands.
+- Migration 016 expires old shared raids while retaining historical records. Existing account balances remain unchanged.
+- /battle-resume restores unexpired regular battles. /world battle restores the caller's guardian encounter.
+- Wild encounters persist telegraphed enemy intent. Run npm run check and PostgreSQL integration tests.
+- See docs/SOLO_DRAGON.md for the solo flow and verification.

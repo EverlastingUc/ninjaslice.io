@@ -1,6 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { startEnemyAI } from "./enemy-ai.mjs";
-import { hasActiveRaid } from "./raid-access.mjs";
 import { changeShards, WILD_SHARDS, DAILY_SHARDS } from "./element-shards.mjs";
 import { levelInfo } from "./progression.mjs";
 import { applyCompanion } from "./companions.mjs";
@@ -171,8 +170,6 @@ export function createStore(pool) {
       if (p1 === p2) throw new Error("Choose another player.");
       return transaction(pool, async (c) => {
         await lockPlayers(c, p2 ? [p1, p2] : [p1]);
-        if (await hasActiveRaid(c, p2 ? [p1, p2] : [p1]))
-          throw new Error("Leave your active raid first.");
         const guardian = await c.query(
           "SELECT 1 FROM ns_guardian_battles WHERE discord_id=ANY($1::text[]) LIMIT 1",
           [p2 ? [p1, p2] : [p1]],

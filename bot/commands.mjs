@@ -14,30 +14,6 @@ export const commands = [
       "Recover your active battle after a restart or lost message",
     ),
   new SlashCommandBuilder()
-    .setName("raid")
-    .setDescription("Cooperative Mythical Dragon raid")
-    .setDMPermission(false)
-    .addSubcommand((s) =>
-      s.setName("open").setDescription("Event owner opens a raid"),
-    )
-    .addSubcommand((s) =>
-      s.setName("status").setDescription("View the latest raid"),
-    )
-    .addSubcommand((s) =>
-      s.setName("join").setDescription("Join the latest raid"),
-    )
-    .addSubcommand((s) =>
-      s.setName("leave").setDescription("Leave the latest raid"),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName("claim")
-        .setDescription("Claim a won raid reward")
-        .addStringOption((o) =>
-          o.setName("id").setDescription("Raid ID, defaults to latest"),
-        ),
-    ),
-  new SlashCommandBuilder()
     .setName("fang")
     .setDescription("View an elemental Fang artwork")
     .addStringOption((o) =>

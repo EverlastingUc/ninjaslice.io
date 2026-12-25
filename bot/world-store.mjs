@@ -1,4 +1,3 @@
-import { hasActiveRaid } from "./raid-access.mjs";
 import { lockPlayers, transaction } from "./db.mjs";
 import { level } from "./game.mjs";
 import { rankName } from "./rank-rules.mjs";
@@ -86,8 +85,6 @@ async function position(c, id) {
       );
 }
 async function idle(c, id) {
-  if (await hasActiveRaid(c, [id]))
-    throw new WorldError("Leave your active raid first.");
   if (
     (
       await c.query("SELECT 1 FROM ns_guardian_battles WHERE discord_id=$1", [
@@ -250,10 +247,6 @@ export function createWorldStore(pool) {
           await c.query("DELETE FROM ns_world_events WHERE element=$1", [
             element,
           ]);
-          if (element === "dragon")
-            await c.query(
-              "UPDATE ns_raids SET status='expired' WHERE status='active'",
-            );
           return null;
         });
       }
@@ -264,11 +257,6 @@ export function createWorldStore(pool) {
             [element, hours],
           )
         ).rows[0].ends_at;
-        if (element === "dragon")
-          await c.query(
-            "UPDATE ns_raids SET expires_at=LEAST(expires_at,$1) WHERE status='active'",
-            [end],
-          );
         return end;
       });
     },
