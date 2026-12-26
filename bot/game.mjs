@@ -103,7 +103,14 @@ function wildRetaliation(s, roll, evadeRoll) {
   if (s.enemyAI?.version === 1) {
     const result = advanceEnemyAI(s, raw);
     if (result.intent !== "strike")
-      return burn + " Enemy " + result.intent + " prepared.";
+      return (
+        burn +
+        " Enemy " +
+        (result.intent === "charge" && s.enemySignature
+          ? s.enemySignature.name
+          : result.intent) +
+        " prepared."
+      );
     raw = result.damage;
   }
   const damage = receiveHit(s, 0, raw, evadeRoll);

@@ -216,6 +216,8 @@ export function createStore(pool) {
           state = newBattle(p2 ? "duel" : "wild", enemy.name);
         if (!p2) {
           state.enemyPattern = enemy.pattern;
+          state.enemyBaseHit = enemy.baseHit ?? 8;
+          if (enemy.signature) state.enemySignature = enemy.signature;
           startEnemyAI(state);
           state.encounterVillage = enemy.village;
           if (enemyId && enemy.tier === "Veteran") {
@@ -251,7 +253,7 @@ export function createStore(pool) {
         if (!p2) {
           state.names[1] = enemy.name;
           state.levels[1] = enemy.tier === "Veteran" ? 3 : 1;
-          state.maxHp[1] = maxHpForLevel(state.levels[1], 60);
+          state.maxHp[1] = maxHpForLevel(state.levels[1], enemy.baseHp ?? 60);
           state.hp[1] = state.maxHp[1];
         }
         enableMoves(state);

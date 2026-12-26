@@ -320,3 +320,9 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Migration 017 adds persistent levels and an upgrade ledger reason. Account reset and deletion remove attack levels.
 - npm run check passed with 96 tests and 4 skipped. The PostgreSQL integration suite passed separately, including concurrent upgrade spending.
 - Reward rates and high-level combat scaling need further balancing. Restart and register commands after migration.
+
+### Wild roster and artwork
+
+- Added 16 species across eight villages, with base HP, hit damage, behaviour and telegraphed signature bonuses. Existing encounters retain their previous base values.
+- Registered the newly named slash and shard emojis and corrected the Fairy wing crystal name.
+- Artwork requirements are in docs/WILD_ROSTER.md. High-level combat scaling, story artwork and live Discord verification remain open.

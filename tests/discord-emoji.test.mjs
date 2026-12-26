@@ -45,13 +45,13 @@ test("help preview contains every uploaded emoji", () => {
   }
   assert.ok(emojiPreview().includes("<:shard:" + shardEmoji + ">"));
   assert.equal(emojiText("dragon"), "<:dragon_symbol:1586044621262430348>");
-  assert.equal(Object.keys(namedEmojis).length, 34);
-  assert.equal(new Set(Object.values(namedEmojis)).size, 34);
+  assert.equal(Object.keys(namedEmojis).length, 47);
+  assert.equal(new Set(Object.values(namedEmojis)).size, 47);
   for (const name of Object.keys(itemEmojis)) {
     assert.ok(emojiPreview().includes(emojiText(name)));
   }
   assert.equal(itemEmojiName("water_guardian_relic"), "leviathan_scale");
-  assert.equal(itemEmojiName("fairy_relic"), "fairy_win_crystal");
+  assert.equal(itemEmojiName("fairy_relic"), "fairy_wing_crystal");
   assert.equal(itemEmojiName("unknown"), null);
 });
 

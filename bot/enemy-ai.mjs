@@ -2,6 +2,7 @@
 export function chooseEnemyIntent(state) {
   const ai = state.enemyAI ?? {};
   if (ai.charged) return "strike";
+  if (state.enemySignature && (state.version ?? 0) % 4 === 2) return "charge";
   const pattern = state.enemyPattern ?? "steady";
   const turn = state.version ?? 0;
   const guarding = Boolean(state.guards?.[1]);
@@ -31,7 +32,7 @@ export function advanceEnemyAI(state, baseDamage) {
   if (intent === "guard") state.guards[1] = true;
   else if (intent === "charge") ai.charged = true;
   else {
-    damage = baseDamage + (ai.charged ? 5 : 0);
+    damage = baseDamage + (ai.charged ? (state.enemySignature?.bonus ?? 5) : 0);
     ai.charged = false;
   }
   ai.intent = chooseEnemyIntent(state);

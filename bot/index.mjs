@@ -1,3 +1,7 @@
+import { chapters, storyChapter } from "./story.mjs";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { EmbedBuilder } from "discord.js";
 import { createAttackStore } from "./attack-store.mjs";
 import { attackUpgradeCost, SHARD_RARITY } from "./attack-levels.mjs";
 import { createWorldStore, WorldError } from "./world-store.mjs";
@@ -795,6 +799,38 @@ client.on(Events.InteractionCreate, async (i) => {
             (await chatXp.enabled(i.guildId)) +
             ". Use /chatxp to change it.",
         );
+      } else if (name === "story") {
+        const player = await store.profile(id);
+        if (!player) {
+          await i.editReply("Create a NinjaSlice profile with /start first.");
+          return;
+        }
+        const number = i.options.getInteger("chapter") ?? 1;
+        const chapter = storyChapter(number, player.wins);
+        if (!chapter) {
+          await i.editReply(
+            "This chapter requires " + chapters[number - 1].wins + " wins.",
+          );
+          return;
+        }
+        const embed = new EmbedBuilder()
+          .setTitle("Chapter " + number + " · " + chapter.title)
+          .setDescription(chapter.text)
+          .setColor(0x64748b)
+          .setFooter({ text: "Chapter " + number + " / " + chapters.length });
+        const artwork = fileURLToPath(
+          new URL(
+            "./assets/story/chapter_" +
+              String(number).padStart(2, "0") +
+              ".png",
+            import.meta.url,
+          ),
+        );
+        const files = existsSync(artwork)
+          ? [new AttachmentBuilder(artwork, { name: "story.png" })]
+          : [];
+        if (files.length) embed.setImage("attachment://story.png");
+        await i.editReply({ embeds: [embed], files });
       } else if (name === "move-upgrade") {
         const result = await attackStore.upgrade(
           id,

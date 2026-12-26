@@ -29,9 +29,22 @@ export const fangEmojis = Object.freeze({
 
 export const shardEmoji = "1585987248472465418";
 export const itemEmojis = Object.freeze({
+  shard_magenta: "1586317595177394216",
+  shard_violet: "1586317583202918411",
+  shard_ice_blue: "1586317566077567047",
+  shard_cyan: "1586317554727653558",
+  shard_steel: "1586317542136225936",
+  shard_pink: "1586317508024074311",
+  shard_stone: "1586317495579574324",
+  slash_magenta: "1586317533269458965",
+  slash_ice_blue: "1586317525333840024",
+  slash_pink: "1586317517318652007",
+  slash_steel: "1586317486813347920",
+  slash_violet: "1586317484506484897",
+  slash_cyan: "1586317478760554618",
   adamant_plate: "1586044609795194960",
   celestial_plume: "1586044612458450984",
-  fairy_win_crystal: "1586044629030146239",
+  fairy_wing_crystal: "1586044629030146239",
   kirin_horn: "1586044643252903956",
   leviathan_scale: "1586044645857562725",
   phoenix_feathers: "1586044648495911135",
@@ -63,7 +76,7 @@ const inventoryIcons = Object.freeze({
   rock_guardian_relic: "titan_core",
   flying_guardian_relic: "celestial_plume",
   steel_guardian_relic: "adamant_plate",
-  fairy_relic: "fairy_win_crystal",
+  fairy_relic: "fairy_wing_crystal",
   dark_relic: "shadow_soulstone",
   dragons_tooth: "dragons_fang",
 });

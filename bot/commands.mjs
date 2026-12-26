@@ -281,6 +281,16 @@ export const commands = [
         .setAutocomplete(true),
     ),
   new SlashCommandBuilder()
+    .setName("story")
+    .setDescription("Read the NinjaSlice history")
+    .addIntegerOption((o) =>
+      o
+        .setName("chapter")
+        .setDescription("Chapter number, default 1")
+        .setMinValue(1)
+        .setMaxValue(12),
+    ),
+  new SlashCommandBuilder()
     .setName("moves")
     .setDescription("View your equipped elemental moves and cooldowns"),
   new SlashCommandBuilder()

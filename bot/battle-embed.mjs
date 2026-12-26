@@ -46,7 +46,17 @@ export function buildBattleEmbed(battle) {
       })),
       { name: "Turn", value: status, inline: true },
       { name: "Effects", value: effects },
-      ...(s.enemyAI ? [{ name: "Enemy intent", value: s.enemyAI.intent }] : []),
+      ...(s.enemyAI
+        ? [
+            {
+              name: "Enemy intent",
+              value:
+                s.enemyAI.intent === "charge" && s.enemySignature
+                  ? "Charging " + s.enemySignature.name
+                  : s.enemyAI.intent,
+            },
+          ]
+        : []),
     )
     .setFooter({ text: "Round " + (s.order?.round ?? s.version + 1) });
 }
