@@ -1,3 +1,4 @@
+import { masterDialogue, essenceEntry } from "./lore.mjs";
 import { journeyModal, validJourney, welcomeMessage } from "./onboarding.mjs";
 import { chapters, storyChapter } from "./story.mjs";
 import { existsSync } from "node:fs";
@@ -496,7 +497,18 @@ client.on(Events.InteractionCreate, async (i) => {
         await i.editReply(fangMessage(i.options.getString("element", true)));
       } else if (name === "world") {
         const action = i.options.getSubcommand();
-        if (action === "map")
+        if (action === "master") {
+          const element = i.options.getString("element", true);
+          await worldStore.masterLocation(id, element);
+          await i.editReply(
+            masterDialogue(
+              element,
+              i.options.getString("topic") ?? "introduction",
+            ),
+          );
+        } else if (action === "essence") {
+          await i.editReply(essenceEntry(i.options.getString("record", true)));
+        } else if (action === "map")
           await i.editReply(
             worldMap(await worldStore.map(id), i.options.getString("region")),
           );

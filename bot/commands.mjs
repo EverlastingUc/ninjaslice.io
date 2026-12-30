@@ -1,3 +1,4 @@
+import { masterTopics, essenceEntries } from "./lore.mjs";
 import { allRegions, legendary, recipes } from "./world-data.mjs";
 import { profileBackgrounds } from "./profile-backgrounds.mjs";
 import { profileTitles, profileColors } from "./profile-style.mjs";
@@ -44,6 +45,50 @@ export const commands = [
   new SlashCommandBuilder()
     .setName("world")
     .setDescription("Explore regions and challenge guardians")
+    .addSubcommand((s) =>
+      s
+        .setName("master")
+        .setDescription("Speak to a village Master at the dojo")
+        .addStringOption((o) =>
+          o
+            .setName("element")
+            .setDescription("Elemental Master")
+            .setRequired(true)
+            .addChoices(
+              ...Object.entries(allRegions)
+                .filter(([id]) => !Object.hasOwn(legendary, id))
+                .map(([id, r]) => ({ name: r.name, value: id })),
+            ),
+        )
+        .addStringOption((o) =>
+          o
+            .setName("topic")
+            .setDescription("Conversation topic")
+            .addChoices(
+              ...Object.keys(masterTopics).map((id) => ({
+                name: id,
+                value: id,
+              })),
+            ),
+        ),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("essence")
+        .setDescription("Read the world's essence records")
+        .addStringOption((o) =>
+          o
+            .setName("record")
+            .setDescription("Lore record")
+            .setRequired(true)
+            .addChoices(
+              ...Object.entries(essenceEntries).map(([id, e]) => ({
+                name: e.name,
+                value: id,
+              })),
+            ),
+        ),
+    )
     .addSubcommand((s) =>
       s
         .setName("map")

@@ -300,6 +300,19 @@ export function createWorldStore(pool) {
         return end;
       });
     },
+    async masterLocation(id, element) {
+      if (!elements.includes(element)) throw new WorldError("Unknown Master.");
+      const p = await position(pool, id);
+      const dojo =
+        element +
+        "_" +
+        regions[element].places[2].toLowerCase().replaceAll(" ", "_");
+      if (p?.id !== dojo)
+        throw new WorldError(
+          "Travel to " + regions[element].places[2] + " first.",
+        );
+      return true;
+    },
     async challenge(id, element) {
       if (!Object.hasOwn(allRegions, element))
         throw new WorldError("Unknown guardian.");

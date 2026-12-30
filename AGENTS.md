@@ -334,3 +334,9 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Initial starter names are provisional. Starter selection currently records identity and does not grant combat bonuses.
 - Migration 018 adds onboarding fields. Migration 019 permits exploration in all eight world villages.
 - Automated checks and disposable PostgreSQL integration tests passed. Verify modal rendering and submission in Discord after restarting the bot.
+
+### Master conversations and essence records
+
+- /world master opens elemental Master dialogue at the corresponding dojo, with introduction, history and trial topics.
+- /world essence displays eight lore records. These do not grant items or combat effects.
+- See docs/MASTER_AND_ESSENCE.md for commands, lore and remaining creative decisions.
