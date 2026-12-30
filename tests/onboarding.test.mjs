@@ -36,9 +36,12 @@ test("welcome includes guide, village and selected starter", () => {
   assert.match(message.embeds[0].title, /Professor Jave/);
   assert.match(
     message.embeds[0].description,
-    /Ever.*Professor Marie.*Aquamarine/,
+    /Ever.*Professor Jave.*Aquamarine.*Professor Marie/,
   );
   assert.match(message.embeds[1].title, /Professor Marie/);
-  assert.match(message.embeds[1].description, /Tidefin Drake/);
+  assert.match(
+    message.embeds[1].description,
+    /Ever.*Professor Marie.*Tidefin Drake.*\/wild/,
+  );
   assert.deepEqual(message.allowedMentions.parse, []);
 });

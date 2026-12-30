@@ -79,19 +79,21 @@ export function welcomeMessage(name, village, starter) {
         color: 0x64748b,
         title: "NinjaSlice · Professor Jave",
         description:
-          "Welcome, " +
+          "Ah, " +
           name +
-          "! I’m Professor Jave. My wife, Professor Marie, and I will guide you as you begin your journey in " +
+          "! Welcome to NinjaSlice. I’m Professor Jave. I study the elements and the traditions of our villages. You’ve chosen " +
           v.name +
-          ". Each village has its own elemental traditions.",
+          ", so that’s where your journey will begin. My wife, Professor Marie, has something to tell you about your starter.",
       },
       {
         color: 0x64748b,
         title: "Professor Marie",
         description:
-          "I study the creatures of our world. " +
+          "Hello, " +
+          name +
+          "! I’m Professor Marie. I study the creatures that live across our world. " +
           s.name +
-          " is your chosen starter. Take some time to explore your village, and use /wild when you’re ready for your first encounter.",
+          " will be your first companion. Take your time getting to know your village. When you’re ready to encounter a wild creature, use /wild.",
         fields: [
           { name: "Village", value: v.name, inline: true },
           { name: "Starter", value: s.name, inline: true },
