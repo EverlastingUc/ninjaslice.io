@@ -330,7 +330,7 @@ State the actual files changed, checks run, results, commit SHA if committed and
 ### Guided onboarding
 
 - /start opens a Discord modal for the display name, starting village and one of four starter choices.
-- Aiko introduces the journey after submission. The selected starter and name are persisted and shown on the profile.
+- Professor Jave and his wife Professor Marie introduce the journey after submission. The selected starter and name are persisted and shown on the profile.
 - Initial starter names are provisional. Starter selection currently records identity and does not grant combat bonuses.
 - Migration 018 adds onboarding fields. Migration 019 permits exploration in all eight world villages.
 - Automated checks and disposable PostgreSQL integration tests passed. Verify modal rendering and submission in Discord after restarting the bot.

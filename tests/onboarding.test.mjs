@@ -33,9 +33,12 @@ test("journey validates names and selections", () => {
 
 test("welcome includes guide, village and selected starter", () => {
   const message = welcomeMessage("Ever", "aquamarine", "tidefin_drake");
+  assert.match(message.embeds[0].title, /Professor Jave/);
   assert.match(
     message.embeds[0].description,
-    /Aiko.*Aquamarine.*Tidefin Drake/,
+    /Ever.*Professor Marie.*Aquamarine/,
   );
+  assert.match(message.embeds[1].title, /Professor Marie/);
+  assert.match(message.embeds[1].description, /Tidefin Drake/);
   assert.deepEqual(message.allowedMentions.parse, []);
 });
