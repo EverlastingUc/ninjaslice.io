@@ -1,3 +1,4 @@
+import { starters } from "./onboarding.mjs";
 import { withEmoji } from "./discord-emoji.mjs";
 import { levelInfo, maxHpForLevel } from "./progression.mjs";
 import { escapeMarkdown } from "discord.js";
@@ -79,7 +80,16 @@ export function buildProfileEmbed(player, stats, ranking, user) {
       },
       {
         name: "Companions",
-        value: "Guide · " + player.guide + "\nFighter · " + player.fighter,
+        value:
+          "Guide · " +
+          player.guide +
+          "\nFighter · " +
+          player.fighter +
+          (player.starter_id
+            ? "\nStarter · " +
+              (starters.find((s) => s.id === player.starter_id)?.name ??
+                player.starter_id)
+            : ""),
       },
       ...(Number.isFinite(joined)
         ? [{ name: "Joined", value: "<t:" + joined + ":D>" }]

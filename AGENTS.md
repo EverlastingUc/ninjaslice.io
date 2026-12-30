@@ -326,3 +326,11 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - Added 16 species across eight villages, with base HP, hit damage, behaviour and telegraphed signature bonuses. Existing encounters retain their previous base values.
 - Registered the newly named slash and shard emojis and corrected the Fairy wing crystal name.
 - Artwork requirements are in docs/WILD_ROSTER.md. High-level combat scaling, story artwork and live Discord verification remain open.
+
+### Guided onboarding
+
+- /start opens a Discord modal for the display name, starting village and one of four starter choices.
+- Aiko introduces the journey after submission. The selected starter and name are persisted and shown on the profile.
+- Initial starter names are provisional. Starter selection currently records identity and does not grant combat bonuses.
+- Migration 018 adds onboarding fields. Migration 019 permits exploration in all eight world villages.
+- Automated checks and disposable PostgreSQL integration tests passed. Verify modal rendering and submission in Discord after restarting the bot.

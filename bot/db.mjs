@@ -1,3 +1,4 @@
+import { validJourney } from "./onboarding.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { startEnemyAI } from "./enemy-ai.mjs";
 import { changeShards, WILD_SHARDS, DAILY_SHARDS } from "./element-shards.mjs";
@@ -56,7 +57,7 @@ export async function lockPlayers(c, ids) {
 export async function snapshotBattlePortraits(c, ids, state) {
   const rows = (
     await c.query(
-      "SELECT discord_id,fighter,village,xp FROM ns_players WHERE discord_id=ANY($1::text[])",
+      "SELECT discord_id,fighter,display_name,village,xp FROM ns_players WHERE discord_id=ANY($1::text[])",
       [ids],
     )
   ).rows;
@@ -74,7 +75,7 @@ export async function snapshotBattlePortraits(c, ids, state) {
         .map((row) => [row.move_id, row.level]),
     ),
   );
-  state.names = players.map((p) => p?.fighter ?? "Ninja");
+  state.names = players.map((p) => p?.display_name ?? p?.fighter ?? "Ninja");
   state.levels = players.map((p) => levelInfo(p?.xp ?? 0).level);
   state.maxHp ??= [100, state.kind === "wild" ? 60 : 100];
   for (let i = 0; i < players.length; i++) {
@@ -144,12 +145,21 @@ export function createStore(pool) {
           .rows[0] ?? null
       );
     },
-    async setup(id, village, guide, fighter) {
+    async setup(id, village, guide, fighter, journey = null) {
       if (!validSetup(village, guide, fighter))
         throw new Error("Invalid starter selection.");
+      if (journey && !validJourney(journey.name, village, journey.starter))
+        throw new Error("Invalid starter selection.");
       const r = await pool.query(
-        "INSERT INTO ns_players(discord_id,village,guide,fighter) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING *",
-        [id, village, guide, fighter],
+        "INSERT INTO ns_players(discord_id,village,guide,fighter,display_name,starter_id) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING *",
+        [
+          id,
+          village,
+          guide,
+          fighter,
+          journey?.name ?? null,
+          journey?.starter ?? null,
+        ],
       );
       return r.rows[0] ?? null;
     },

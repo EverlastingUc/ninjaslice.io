@@ -106,6 +106,8 @@ test(
         "015_cooperative_raids.sql",
         "016_retire_shared_dragon_raids.sql",
         "017_attack_levels.sql",
+        "018_journey_onboarding.sql",
+        "019_exploration_villages.sql",
       ]) {
         await pool.query(
           await readFile(
@@ -115,6 +117,26 @@ test(
         );
       }
       const store = createStore(pool);
+      const newPlayer = await store.setup("994", "aquamarine", "Aiko", "Ren", {
+        name: "Everlasting",
+        starter: "volt_hare",
+      });
+      assert.equal(newPlayer.display_name, "Everlasting");
+      assert.equal(newPlayer.starter_id, "volt_hare");
+      assert.equal(
+        await store.setup("994", "flamecrest", "Aiko", "Ren", {
+          name: "Other",
+          starter: "ashwing_raptor",
+        }),
+        null,
+      );
+      await assert.rejects(() =>
+        store.setup("995", "aquamarine", "Aiko", "Ren", {
+          name: "Bad",
+          starter: "unknown",
+        }),
+      );
+
       const elements = createElementStore(pool);
       await store.setup("993", "aquamarine", "Aiko", "Ren");
       await pool.query(

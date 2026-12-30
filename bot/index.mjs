@@ -1,3 +1,4 @@
+import { journeyModal, validJourney, welcomeMessage } from "./onboarding.mjs";
 import { chapters, storyChapter } from "./story.mjs";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,6 @@ import {
   Client,
   Events,
   GatewayIntentBits,
-  StringSelectMenuBuilder,
   MessageFlags,
   PermissionFlagsBits,
 } from "discord.js";
@@ -65,7 +65,7 @@ import {
   createChatThrottle,
   eligibleChatMessage,
 } from "./chat-xp.mjs";
-import { villages, guides, fighters, rewardTypes } from "./game.mjs";
+import { villages, rewardTypes } from "./game.mjs";
 
 if (!process.env.DISCORD_BOT_TOKEN)
   throw new Error("DISCORD_BOT_TOKEN is required.");
@@ -108,75 +108,6 @@ function button(label, id, style = ButtonStyle.Secondary) {
 }
 function row(...buttons) {
   return new ActionRowBuilder().addComponents(...buttons);
-}
-function select(id, placeholder, entries) {
-  return {
-    content: placeholder,
-    components: [
-      new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId(id)
-          .setPlaceholder(placeholder)
-          .addOptions(
-            entries.map(([label, value, description]) => ({
-              label,
-              value,
-              ...(description ? { description } : {}),
-              ...(emojiOption(description)
-                ? { emoji: emojiOption(description) }
-                : {}),
-            })),
-          ),
-      ),
-    ],
-    allowedMentions: noMentions,
-  };
-}
-function setupVillage(id) {
-  return select(
-    "ns:s:" + id + ":v",
-    "Choose a permanent starting village",
-    villages.map((v) => [v.name, v.id, v.element]),
-  );
-}
-function setupGuide(id, v) {
-  return select(
-    "ns:s:" + id + ":g:" + v,
-    "Choose your female guide",
-    guides.map((g, i) => [g, String(i)]),
-  );
-}
-function setupFighter(id, v, g) {
-  return select(
-    "ns:s:" + id + ":f:" + v + ":" + g,
-    "Choose your male fighter",
-    fighters.map((f, i) => [f, String(i)]),
-  );
-}
-function setupConfirm(id, v, g, f) {
-  const village = villages.find((x) => x.id === v);
-  return {
-    content:
-      "Confirm " +
-      village.name +
-      " (" +
-      village.element +
-      "), guide " +
-      guides[g] +
-      ", fighter " +
-      fighters[f] +
-      ". Your starting village cannot be changed.",
-    components: [
-      row(
-        button(
-          "Confirm profile",
-          "ns:s:" + id + ":c:" + v + ":" + g + ":" + f,
-          ButtonStyle.Success,
-        ),
-      ),
-    ],
-    allowedMentions: noMentions,
-  };
 }
 function battleMessage(b) {
   const s = b.state;
@@ -462,6 +393,49 @@ client.on(Events.InteractionCreate, async (i) => {
     }
     return;
   }
+  if (i.isModalSubmit() && i.customId.startsWith("ns:s:")) {
+    try {
+      if (i.customId !== "ns:s:" + i.user.id + ":journey") {
+        await i.reply({
+          ...privateReply,
+          content: "This setup belongs to another player.",
+        });
+        return;
+      }
+      await i.deferReply(privateReply);
+      const name = i.fields.getTextInputValue("name").trim();
+      const [village] = i.fields.getStringSelectValues("village");
+      const [starter] = i.fields.getStringSelectValues("starter");
+      if (!validJourney(name, village, starter)) {
+        await i.editReply(
+          "Invalid name or selection. Run /start to try again.",
+        );
+        return;
+      }
+      const player = await store.setup(i.user.id, village, "Aiko", "Ren", {
+        name,
+        starter,
+      });
+      await i.editReply(
+        player
+          ? welcomeMessage(name, village, starter)
+          : {
+              content: "Your profile already exists. Use /profile.",
+              allowedMentions: noMentions,
+            },
+      );
+    } catch {
+      if (i.deferred)
+        await i
+          .editReply("Could not create your profile. Try /start again.")
+          .catch(() => {});
+      else
+        await i
+          .reply({ ...privateReply, content: "Could not open setup." })
+          .catch(() => {});
+    }
+    return;
+  }
   if (!i.isChatInputCommand() && !i.isButton() && !i.isStringSelectMenu())
     return;
   if (!i.isChatInputCommand() && !i.customId.startsWith("ns:")) return;
@@ -474,6 +448,16 @@ client.on(Events.InteractionCreate, async (i) => {
           ...privateReply,
           content: "Too many commands. Try again in a minute.",
         });
+        return;
+      }
+      if (name === "start") {
+        const existing = await store.profile(id);
+        if (existing)
+          await i.reply({
+            ...privateReply,
+            content: "Your profile already exists. Use /profile.",
+          });
+        else await i.showModal(journeyModal(id, i.user.username));
         return;
       }
       await i.deferReply(
@@ -1159,11 +1143,6 @@ client.on(Events.InteractionCreate, async (i) => {
         await i.editReply(
           "Claim /daily, /weekly, /monthly or /yearly. Resets use UTC calendar periods; weeks start Monday.",
         );
-      } else if (name === "start") {
-        const p = await store.profile(id);
-        await i.editReply(
-          p ? "Your profile already exists. Use /profile." : setupVillage(id),
-        );
       } else if (name === "rating") {
         await i.editReply({
           embeds: [
@@ -1220,7 +1199,7 @@ client.on(Events.InteractionCreate, async (i) => {
           ]);
           const [equipped] = await equippedElements(pool, [target.id]);
           const user = {
-            name: target.globalName ?? target.username,
+            name: p.display_name ?? target.globalName ?? target.username,
             avatar: target.displayAvatarURL({ size: 256 }),
             element: equipped,
           };
@@ -1289,40 +1268,7 @@ client.on(Events.InteractionCreate, async (i) => {
       return;
     }
     await i.deferUpdate();
-    if (parts[1] === "s") {
-      const [, , id, step, v, g, f] = parts;
-      if (step === "v" && i.isStringSelectMenu()) {
-        const choice = i.values[0];
-        if (!villages.some((x) => x.id === choice))
-          throw new Error("Invalid starter selection.");
-        await i.editReply(setupGuide(id, choice));
-      } else if (
-        step === "g" &&
-        i.isStringSelectMenu() &&
-        guides[Number(i.values[0])]
-      ) {
-        await i.editReply(setupFighter(id, v, i.values[0]));
-      } else if (
-        step === "f" &&
-        i.isStringSelectMenu() &&
-        fighters[Number(i.values[0])]
-      ) {
-        await i.editReply(setupConfirm(id, v, g, i.values[0]));
-      } else if (step === "c" && i.isButton()) {
-        const p = await store.setup(
-          id,
-          v,
-          guides[Number(g)],
-          fighters[Number(f)],
-        );
-        await i.editReply({
-          content: p
-            ? "Profile created. Use /profile or /wild."
-            : "Profile already exists.",
-          components: [],
-        });
-      }
-    } else if (parts[1] === "w" && i.isButton()) {
+    if (parts[1] === "w" && i.isButton()) {
       if (parts[2] !== i.user.id)
         throw new WorldError("This guardian battle belongs to another player.");
       const battle = await worldStore.act(
