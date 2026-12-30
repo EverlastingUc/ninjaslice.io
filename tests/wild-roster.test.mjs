@@ -7,9 +7,9 @@ import {
   advanceEnemyAI,
 } from "../bot/enemy-ai.mjs";
 test("wild species have unique IDs, valid stats and Discord choices fit", () => {
-  assert.equal(enemies.length, 22);
+  assert.equal(enemies.length, 42);
   assert.equal(new Set(enemies.map((e) => e.id)).size, enemies.length);
-  assert.ok(enemies.length <= 25);
+  assert.ok(enemies.length > 25); // /explore uses autocomplete with a 25-result limit.
   for (const e of enemies) {
     assert.equal(encounter(e.id), e);
     assert.ok(e.baseHp > 0 && e.baseHit > 0);

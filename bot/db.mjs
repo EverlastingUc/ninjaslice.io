@@ -1,10 +1,13 @@
+import { pickWild, wildRoster } from "./wild-roster.mjs";
+import { starterProgress, starterMultiplier } from "./starters.mjs";
+import { findPlace } from "./world-data.mjs";
 import { validJourney } from "./onboarding.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { startEnemyAI } from "./enemy-ai.mjs";
 import { changeShards, WILD_SHARDS, DAILY_SHARDS } from "./element-shards.mjs";
 import { levelInfo, maxHpForLevel } from "./progression.mjs";
 import { applyCompanion } from "./companions.mjs";
-import { enemies, encounter } from "./encounters.mjs";
+import { encounter } from "./encounters.mjs";
 import { enableMoves } from "./moves.mjs";
 import pg from "pg";
 import { randomUUID } from "node:crypto";
@@ -57,7 +60,7 @@ export async function lockPlayers(c, ids) {
 export async function snapshotBattlePortraits(c, ids, state) {
   const rows = (
     await c.query(
-      "SELECT discord_id,fighter,display_name,village,xp FROM ns_players WHERE discord_id=ANY($1::text[])",
+      "SELECT discord_id,fighter,display_name,village,xp,starter_transformed FROM ns_players WHERE discord_id=ANY($1::text[])",
       [ids],
     )
   ).rows;
@@ -77,6 +80,8 @@ export async function snapshotBattlePortraits(c, ids, state) {
   );
   state.names = players.map((p) => p?.display_name ?? p?.fighter ?? "Ninja");
   state.levels = players.map((p) => levelInfo(p?.xp ?? 0).level);
+  state.combatScaleVersion = 1;
+  state.starterMultipliers = players.map((p) => (p ? starterMultiplier(p) : 1));
   state.maxHp ??= [100, state.kind === "wild" ? 60 : 100];
   for (let i = 0; i < players.length; i++) {
     state.maxHp[i] = maxHpForLevel(state.levels[i]);
@@ -138,6 +143,32 @@ export function createStore(pool) {
         [id],
       );
       return r.rows[0] ?? null;
+    },
+    async starterStatus(id, transform = null) {
+      return transaction(pool, async (c) => {
+        await lockPlayers(c, [id]);
+        const player = (
+          await c.query("SELECT * FROM ns_players WHERE discord_id=$1", [id])
+        ).rows[0];
+        const progress = starterProgress(player);
+        if (!progress) throw new Error("No starter for this village.");
+        if (transform !== null) {
+          if (transform && !progress.canTransform)
+            throw new Error("Monster Evolution requires level 100.");
+          const busy = await c.query(
+            "SELECT 1 FROM ns_battles WHERE (p1=$1 OR p2=$1) AND status IN ('active','pending') AND (expires_at>now() OR state->>'mode'='ranked') UNION ALL SELECT 1 FROM ns_guardian_battles WHERE discord_id=$1 LIMIT 1",
+            [id],
+          );
+          if (busy.rowCount)
+            throw new Error("Finish your active battle first.");
+          await c.query(
+            "UPDATE ns_players SET starter_transformed=$2 WHERE discord_id=$1",
+            [id, transform],
+          );
+          player.starter_transformed = transform;
+        }
+        return starterProgress(player);
+      });
     },
     async profile(id) {
       return (
@@ -215,21 +246,52 @@ export function createStore(pool) {
           [p2 ? [p1, p2] : [p1]],
         );
         const id = randomUUID(),
-          enemy =
-            encounter(enemyId) ??
-            enemies.filter((e) => e.tier === "Scout")[
-              Math.floor(
-                Math.random() *
-                  enemies.filter((e) => e.tier === "Scout").length,
-              )
-            ],
-          state = newBattle(p2 ? "duel" : "wild", enemy.name);
+          playerLocation = !p2
+            ? (
+                await c.query(
+                  "SELECT p.village,w.place FROM ns_players p LEFT JOIN ns_world_position w USING(discord_id) WHERE p.discord_id=$1",
+                  [p1],
+                )
+              ).rows[0]
+            : null,
+          localVillage =
+            (playerLocation?.place &&
+              findPlace(playerLocation.place)?.region) ||
+            null,
+          localHome = localVillage
+            ? {
+                water: "aquamarine",
+                fire: "flamecrest",
+                grass: "verdantia",
+                electric: "voltaris",
+                ice: "frostheim",
+                rock: "stonehaven",
+                flying: "cloudspire",
+                steel: "ironhold",
+              }[localVillage]
+            : playerLocation?.village,
+          enemy = p2
+            ? null
+            : (encounter(enemyId) ??
+              pickWild(localHome) ??
+              encounter("mist_wolf")),
+          state = newBattle(p2 ? "duel" : "wild", enemy?.name ?? "");
         if (!p2) {
+          if (
+            enemyId &&
+            wildRoster.some((e) => e.id === enemyId) &&
+            enemy.type !== "normal" &&
+            enemy.village !== localHome
+          )
+            throw new Error("Travel to this creature's region first.");
+          state.enemyId = enemy.id;
+          state.enemyType = enemy.type ?? null;
           state.enemyPattern = enemy.pattern;
           state.enemyBaseHit = enemy.baseHit ?? 8;
           if (enemy.signature) state.enemySignature = enemy.signature;
           startEnemyAI(state);
-          state.encounterVillage = enemy.village;
+          state.encounterVillage =
+            enemy.village ?? localHome ?? playerLocation?.village;
           if (enemyId && enemy.tier === "Veteran") {
             const progress = await c.query(
               "SELECT wins FROM ns_exploration WHERE discord_id=$1 AND village=$2",
@@ -262,7 +324,10 @@ export function createStore(pool) {
         await snapshotBattlePortraits(c, p2 ? [p1, p2] : [p1], state);
         if (!p2) {
           state.names[1] = enemy.name;
-          state.levels[1] = enemy.tier === "Veteran" ? 3 : 1;
+          state.levels[1] = Math.max(
+            enemy.tier === "Veteran" ? 3 : 1,
+            state.levels[0],
+          );
           state.maxHp[1] = maxHpForLevel(state.levels[1], enemy.baseHp ?? 60);
           state.hp[1] = state.maxHp[1];
         }

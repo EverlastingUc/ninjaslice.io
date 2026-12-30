@@ -1,3 +1,4 @@
+import { scaledDamage } from "./combat-scaling.mjs";
 import { attackDamage } from "./attack-levels.mjs";
 import { advanceEnemyAI } from "./enemy-ai.mjs";
 import { levelInfo } from "./progression.mjs";
@@ -113,6 +114,7 @@ function wildRetaliation(s, roll, evadeRoll) {
       );
     raw = result.damage;
   }
+  if (s.combatScaleVersion === 1) raw = scaledDamage(raw, s.levels?.[1] ?? 1);
   const damage = receiveHit(s, 0, raw, evadeRoll);
   return (
     burn +
@@ -169,6 +171,11 @@ export function resolveTurn(
         ? next.effects.burn[target]
         : marks[move.mark]);
     if (consumesMark) damage += 5;
+    damage = scaledDamage(
+      damage,
+      next.combatScaleVersion === 1 ? (next.levels?.[actor] ?? 1) : 1,
+      next.starterMultipliers?.[actor] ?? 1,
+    );
     let landed = true;
     if (damage > 0) {
       damage = receiveHit(next, target, damage + roll(), evadeRoll);
@@ -245,6 +252,11 @@ export function resolveTurn(
       damage += ELEMENT_RULES.charge;
       next.effects.charge[actor] = false;
     }
+    damage = scaledDamage(
+      damage,
+      next.combatScaleVersion === 1 ? (next.levels?.[actor] ?? 1) : 1,
+      next.starterMultipliers?.[actor] ?? 1,
+    );
     damage = receiveHit(next, target, damage, evadeRoll);
     const move =
       action === "skill" ? (next.skills?.[actor] ?? "Skill") : "Attack";

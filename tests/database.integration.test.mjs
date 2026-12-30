@@ -108,6 +108,7 @@ test(
         "017_attack_levels.sql",
         "018_journey_onboarding.sql",
         "019_exploration_villages.sql",
+        "020_starter_transformation.sql",
       ]) {
         await pool.query(
           await readFile(
@@ -119,10 +120,10 @@ test(
       const store = createStore(pool);
       const newPlayer = await store.setup("994", "aquamarine", "Aiko", "Ren", {
         name: "Everlasting",
-        starter: "volt_hare",
+        starter: "tidefin_drake",
       });
       assert.equal(newPlayer.display_name, "Everlasting");
-      assert.equal(newPlayer.starter_id, "volt_hare");
+      assert.equal(newPlayer.starter_id, "tidefin_drake");
       assert.equal(
         await store.setup("994", "flamecrest", "Aiko", "Ren", {
           name: "Other",
@@ -136,6 +137,20 @@ test(
           starter: "unknown",
         }),
       );
+
+      await store.setup("996", "verdantia", "Aiko", "Ren", {
+        name: "Test",
+        starter: "mossfang_lynx",
+      });
+      await assert.rejects(() => store.starterStatus("996", true), /level 100/);
+      await pool.query(
+        "UPDATE ns_players SET xp=495000 WHERE discord_id='996'",
+      );
+      assert.equal(
+        (await store.starterStatus("996", true)).name,
+        "Monster Verdanox",
+      );
+      assert.equal((await store.starterStatus("996", false)).name, "Verdanox");
 
       const elements = createElementStore(pool);
       await store.setup("993", "aquamarine", "Aiko", "Ren");

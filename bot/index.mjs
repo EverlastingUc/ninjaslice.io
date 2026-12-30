@@ -1,5 +1,13 @@
+import { wildRoster } from "./wild-roster.mjs";
+import { soundFile } from "./sound-cues.mjs";
+import { starterForVillage } from "./starters.mjs";
 import { masterDialogue, essenceEntry } from "./lore.mjs";
-import { journeyModal, validJourney, welcomeMessage } from "./onboarding.mjs";
+import {
+  journeyModal,
+  validJourney,
+  welcomeMessage,
+  introMessage,
+} from "./onboarding.mjs";
 import { chapters, storyChapter } from "./story.mjs";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -160,6 +168,15 @@ function battleMessage(b) {
     new AttachmentBuilder(renderBattle(b), { name: "battle.png" }),
   ];
   embed.setImage("attachment://battle.png");
+  if (s.kind === "wild" && s.enemyId && /^[a-z0-9_]+$/.test(s.enemyId)) {
+    const portrait = fileURLToPath(
+      new URL("./assets/wild/" + s.enemyId + ".png", import.meta.url),
+    );
+    if (existsSync(portrait)) {
+      files.push(new AttachmentBuilder(portrait, { name: "wild.png" }));
+      embed.setThumbnail("attachment://wild.png");
+    }
+  }
   if (s.lastFangElement) {
     files.push(fangFile(s.lastFangElement));
     embed.setThumbnail("attachment://fang.webp");
@@ -297,6 +314,9 @@ const publicErrors = new Set([
   "Not enough energy. Use Guard to recover energy.",
   "Invalid action.",
   "Invalid starter selection.",
+  "Travel to this creature's region first.",
+  "Monster Evolution requires level 100.",
+  "Finish your active battle first.",
   "Unknown quest.",
   "Quest is not complete.",
   "Quest already claimed.",
@@ -375,6 +395,18 @@ client.once(Events.ClientReady, (c) => {
 client.on(Events.InteractionCreate, async (i) => {
   const started = Date.now();
   let failed = false;
+  if (i.isAutocomplete() && i.commandName === "explore") {
+    const q = i.options.getFocused().toLowerCase();
+    await i
+      .respond(
+        enemies
+          .filter((e) => e.name.toLowerCase().includes(q) || e.id.includes(q))
+          .slice(0, 25)
+          .map((e) => ({ name: e.name, value: e.id })),
+      )
+      .catch(() => {});
+    return;
+  }
   if (i.isAutocomplete() && i.commandName === "move-upgrade") {
     try {
       const s = await elementStore.status(i.user.id);
@@ -406,7 +438,7 @@ client.on(Events.InteractionCreate, async (i) => {
       await i.deferReply(privateReply);
       const name = i.fields.getTextInputValue("name").trim();
       const [village] = i.fields.getStringSelectValues("village");
-      const [starter] = i.fields.getStringSelectValues("starter");
+      const starter = starterForVillage(village)?.id;
       if (!validJourney(name, village, starter)) {
         await i.editReply(
           "Invalid name or selection. Run /start to try again.",
@@ -419,7 +451,7 @@ client.on(Events.InteractionCreate, async (i) => {
       });
       await i.editReply(
         player
-          ? welcomeMessage(name, village, starter)
+          ? welcomeMessage(name, village, starter, i.user.id)
           : {
               content: "Your profile already exists. Use /profile.",
               allowedMentions: noMentions,
@@ -650,25 +682,41 @@ client.on(Events.InteractionCreate, async (i) => {
         if (enemy)
           await i.editReply(battleMessage(await store.begin(id, null, enemy)));
         else {
-          const progress = await insights.exploration(id);
-          await i.editReply(
-            villages
-              .map((v) => {
-                const wins =
-                  progress.find((p) => p.village === v.id)?.wins ?? 0;
-                const encounters = enemies
-                  .filter((e) => e.village === v.id)
-                  .map(
-                    (e) =>
-                      e.name +
-                      (e.tier === "Veteran" && wins < 3 ? " (locked)" : ""),
-                  );
-                return (
-                  v.name + " · " + wins + " wins · " + encounters.join(", ")
-                );
-              })
-              .join("\n") + "\nChoose an enemy with /explore.",
-          );
+          const homes = [
+            "aquamarine",
+            "flamecrest",
+            "verdantia",
+            "voltaris",
+            "frostheim",
+            "stonehaven",
+            "cloudspire",
+            "ironhold",
+          ];
+          await i.editReply({
+            embeds: [
+              {
+                title: "Wild encounters",
+                description:
+                  "Use /explore and select a creature. Normal creatures occur in every region.",
+                fields: [
+                  {
+                    name: "Normal",
+                    value: wildRoster
+                      .filter((e) => e.type === "normal")
+                      .map((e) => e.name)
+                      .join(", "),
+                  },
+                  ...homes.map((home) => ({
+                    name: home[0].toUpperCase() + home.slice(1),
+                    value: wildRoster
+                      .filter((e) => e.village === home)
+                      .map((e) => e.name)
+                      .join(", "),
+                  })),
+                ],
+              },
+            ],
+          });
         }
       } else if (name === "companions") {
         if (i.options.getSubcommand() === "equip") {
@@ -1254,6 +1302,46 @@ client.on(Events.InteractionCreate, async (i) => {
               : battleMessage(b)
             : "No active battle found.",
         );
+      } else if (name === "starter") {
+        const action = i.options.getSubcommand();
+        const p = await store.starterStatus(
+          id,
+          action === "status" ? null : action === "transform",
+        );
+        const art = fileURLToPath(
+          new URL("./assets/starters/" + p.image, import.meta.url),
+        );
+        const embed = {
+          title: "Starter · " + p.name,
+          description: p.stages.join(" → ") + " → Monster " + p.stages[2],
+          fields: [
+            { name: "Level", value: String(p.level), inline: true },
+            { name: "Stage", value: String(p.stage), inline: true },
+            {
+              name: "Monster Evolution",
+              value: p.transformed
+                ? "Active"
+                : p.canTransform
+                  ? "Available"
+                  : "Unlocks at level 100",
+            },
+          ],
+        };
+        const files = existsSync(art)
+          ? [new AttachmentBuilder(art, { name: "starter.png" })]
+          : [];
+        if (files.length) embed.image = { url: "attachment://starter.png" };
+        await i.editReply({
+          embeds: [embed],
+          files,
+          allowedMentions: noMentions,
+        });
+      } else if (name === "sound") {
+        const file = soundFile(i.options.getString("cue", true));
+        await i.editReply({
+          files: [new AttachmentBuilder(file.path, { name: file.name })],
+          allowedMentions: noMentions,
+        });
       } else if (name === "wild") {
         await i.editReply(battleMessage(await store.begin(id)));
       } else if (name === "battle") {
@@ -1277,6 +1365,26 @@ client.on(Events.InteractionCreate, async (i) => {
         ...privateReply,
         content: "This setup belongs to another player.",
       });
+      return;
+    }
+    if (parts[1] === "intro") {
+      if (parts[2] !== i.user.id || !i.isButton()) {
+        await i.reply({
+          ...privateReply,
+          content: "This introduction belongs to another player.",
+        });
+        return;
+      }
+      const player = await store.profile(i.user.id);
+      const scene = player && introMessage(player, Number(parts[3]));
+      if (!scene) {
+        await i.reply({
+          ...privateReply,
+          content: "Introduction unavailable.",
+        });
+        return;
+      }
+      await i.update(scene);
       return;
     }
     await i.deferUpdate();

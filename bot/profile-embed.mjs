@@ -1,3 +1,4 @@
+import { starterProgress } from "./starters.mjs";
 import { starters } from "./onboarding.mjs";
 import { withEmoji } from "./discord-emoji.mjs";
 import { levelInfo, maxHpForLevel } from "./progression.mjs";
@@ -87,7 +88,8 @@ export function buildProfileEmbed(player, stats, ranking, user) {
           player.fighter +
           (player.starter_id
             ? "\nStarter · " +
-              (starters.find((s) => s.id === player.starter_id)?.name ??
+              (starterProgress(player)?.name ??
+                starters.find((s) => s.id === player.starter_id)?.name ??
                 player.starter_id)
             : ""),
       },

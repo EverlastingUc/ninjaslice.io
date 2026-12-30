@@ -1,4 +1,8 @@
+import { starterForVillage, starterLines } from "./starters.mjs";
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   LabelBuilder,
   ModalBuilder,
   StringSelectMenuBuilder,
@@ -7,21 +11,24 @@ import {
 } from "discord.js";
 import { villages } from "./game.mjs";
 
-// Initial starter choices use existing creature designs.
-export const starters = Object.freeze([
-  { id: "tidefin_drake", name: "Tidefin Drake", element: "Water" },
-  { id: "ashwing_raptor", name: "Ashwing Raptor", element: "Fire" },
-  { id: "mossfang_lynx", name: "Mossfang Lynx", element: "Grass" },
-  { id: "volt_hare", name: "Volt Hare", element: "Electric" },
-]);
-
-export function validJourney(name, village, starter) {
+export const starters = Object.freeze(
+  Object.values(starterLines).map((line) => ({
+    id: line.id,
+    name: line.stages[0],
+    element: line.element,
+  })),
+);
+export function validJourney(
+  name,
+  village,
+  starter = starterForVillage(village)?.id,
+) {
   return (
     typeof name === "string" &&
     /^[\p{L}\p{N}_. -]{2,32}$/u.test(name) &&
     name === name.trim() &&
-    villages.some((v) => v.id === village) &&
-    starters.some((s) => s.id === starter)
+    Boolean(starterForVillage(village)) &&
+    starterForVillage(village).id === starter
   );
 }
 
@@ -45,17 +52,6 @@ export function journeyModal(id, username) {
         description: v.element,
       })),
     );
-  const starter = new StringSelectMenuBuilder()
-    .setCustomId("starter")
-    .setRequired(true)
-    .setPlaceholder("Choose one starter")
-    .addOptions(
-      starters.map((s) => ({
-        label: s.name,
-        value: s.id,
-        description: s.element,
-      })),
-    );
   return new ModalBuilder()
     .setCustomId("ns:s:" + id + ":journey")
     .setTitle("Begin your NinjaSlice journey")
@@ -64,13 +60,15 @@ export function journeyModal(id, username) {
       new LabelBuilder()
         .setLabel("Village")
         .setStringSelectMenuComponent(village),
-      new LabelBuilder()
-        .setLabel("Starter")
-        .setStringSelectMenuComponent(starter),
     );
 }
 
-export function welcomeMessage(name, village, starter) {
+export function welcomeMessage(
+  name,
+  village,
+  starter = starterForVillage(village)?.id,
+  userId = null,
+) {
   const v = villages.find((x) => x.id === village);
   const s = starters.find((x) => x.id === starter);
   return {
@@ -100,7 +98,55 @@ export function welcomeMessage(name, village, starter) {
         ],
       },
     ],
-    components: [],
+    components: userId ? [introButton(userId, 1)] : [],
+    allowedMentions: { parse: [] },
+  };
+}
+
+function introButton(userId, step) {
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId("ns:intro:" + userId + ":" + step)
+      .setLabel("Continue")
+      .setStyle(ButtonStyle.Primary),
+  );
+}
+export function introMessage(player, step) {
+  const v = villages.find((x) => x.id === player.village);
+  const s = starterForVillage(player.village);
+  if (!v || !s || ![1, 2, 3].includes(step)) return null;
+  const scenes = [
+    {
+      title: "Professor Jave",
+      description:
+        "Explore " +
+        v.name +
+        " with /world map and /world travel. At the dojo, /world master lets you speak with a Master.",
+    },
+    {
+      title: "Professor Marie",
+      description:
+        "Your " +
+        s.stages[0] +
+        " grows as you gain XP. Check /starter status to see its evolution stages. In battle, watch the enemy's intent and use guard when needed.",
+    },
+    {
+      title: "Professor Jave & Professor Marie",
+      description:
+        "" +
+        (player.display_name ?? player.fighter) +
+        ", your journey is ready. Use /wild for an encounter and /help to explore the commands.",
+    },
+  ];
+  return {
+    embeds: [
+      {
+        color: 0x64748b,
+        ...scenes[step - 1],
+        footer: { text: "Introduction · " + step + "/3" },
+      },
+    ],
+    components: step < 3 ? [introButton(player.discord_id, step + 1)] : [],
     allowedMentions: { parse: [] },
   };
 }

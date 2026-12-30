@@ -340,3 +340,12 @@ State the actual files changed, checks run, results, commit SHA if committed and
 - /world master opens elemental Master dialogue at the corresponding dojo, with introduction, history and trial topics.
 - /world essence displays eight lore records. These do not grant items or combat effects.
 - See docs/MASTER_AND_ESSENCE.md for commands, lore and remaining creative decisions.
+
+### Village starters, wild roster and sound
+
+- /start now assigns the starter from the chosen village. Three private tutorial scenes follow the professors' welcome.
+- Starter stages unlock at provisional levels 16 and 36. /starter transform unlocks at 100 and grants a 10% regular/ranked attack bonus.
+- Added 20 wild designs, including four shared Normal species. Preserve legacy encounter IDs. /explore uses autocomplete.
+- /sound serves 18 original WAV cues. The deterministic generator is scripts/generate-sfx.mjs. Discord embeds cannot autoplay them.
+- Optional portrait paths and tuning decisions are documented in docs/GAMEPLAY_ASSETS.md.
+- npm run check and disposable PostgreSQL integration passed. High-level guardian balance and live Discord verification remain open.

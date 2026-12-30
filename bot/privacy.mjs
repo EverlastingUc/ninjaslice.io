@@ -125,7 +125,7 @@ export function createPrivacyStore(pool) {
           [id],
         );
         await c.query(
-          "UPDATE ns_players SET xp=0,coins=0 WHERE discord_id=$1",
+          "UPDATE ns_players SET xp=0,coins=0,starter_transformed=false WHERE discord_id=$1",
           [id],
         );
         await c.query(

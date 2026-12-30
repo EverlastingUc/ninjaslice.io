@@ -1,3 +1,4 @@
+import { wildRoster } from "./wild-roster.mjs";
 const existingEnemies = [
   {
     id: "ember_moth",
@@ -168,6 +169,7 @@ const species = [
   ],
 ];
 export const enemies = Object.freeze([
+  ...wildRoster,
   ...existingEnemies.map((e) => ({ ...e, baseHp: 60, baseHit: 8 })),
   ...species.map(
     ([name, village, tier, pattern, baseHp, baseHit, signature, bonus]) => ({

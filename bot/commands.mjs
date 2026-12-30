@@ -1,14 +1,38 @@
+import { soundCues } from "./sound-cues.mjs";
 import { masterTopics, essenceEntries } from "./lore.mjs";
 import { allRegions, legendary, recipes } from "./world-data.mjs";
 import { profileBackgrounds } from "./profile-backgrounds.mjs";
 import { profileTitles, profileColors } from "./profile-style.mjs";
 import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
 import { rewardTypes } from "./game.mjs";
-import { enemies } from "./encounters.mjs";
 import { trials } from "./elements.mjs";
 import { quests } from "./quests.mjs";
 import { shopItems, MAX_PURCHASE } from "./shop.mjs";
 export const commands = [
+  new SlashCommandBuilder()
+    .setName("starter")
+    .setDescription("View or transform your village starter")
+    .addSubcommand((s) =>
+      s.setName("status").setDescription("View evolution progress"),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("transform")
+        .setDescription("Activate Monster Evolution at level 100"),
+    )
+    .addSubcommand((s) =>
+      s.setName("revert").setDescription("Return to the regular form"),
+    ),
+  new SlashCommandBuilder()
+    .setName("sound")
+    .setDescription("Listen to a NinjaSlice sound effect")
+    .addStringOption((o) =>
+      o
+        .setName("cue")
+        .setDescription("Sound effect")
+        .setRequired(true)
+        .addChoices(...soundCues.map((c) => ({ name: c.name, value: c.id }))),
+    ),
   new SlashCommandBuilder()
     .setName("dragon-spawn")
     .setDescription("Event owner opens the solo Dragon event")
@@ -239,7 +263,7 @@ export const commands = [
         .setName("enemy")
         .setDescription("Encounter, or leave empty for village progress")
         .setRequired(false)
-        .addChoices(...enemies.map((e) => ({ name: e.name, value: e.id }))),
+        .setAutocomplete(true),
     ),
   new SlashCommandBuilder()
     .setName("companions")
